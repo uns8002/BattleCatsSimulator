@@ -12,6 +12,7 @@
   --pale: #edf3ff;
   --talent: #ffb547;
   --combo: #278653;
+  --stat-value-font-size: 16px;
 }
 * {
   box-sizing: border-box;
@@ -248,17 +249,18 @@ main {
   margin-right: 2px;
 }
 .stepper button {
-  font-size: 17px;
-  width: 42px;
+  font-size: 16px;
+  width: 32px;
+  min-height: 32px;
   padding: 3px;
 }
 .stepper input {
-  width: 54px;
-  min-height: 36px;
+  width: 42px;
+  min-height: 32px;
   border: 1px solid var(--border);
   border-radius: 9px;
   text-align: center;
-  font-size: 16px;
+  font-size: var(--stat-value-font-size);
 }
 .settings-links {
   display: flex;
@@ -291,7 +293,7 @@ main {
   color: var(--muted);
 }
 .stat strong {
-  font-size: 16px;
+  font-size: var(--stat-value-font-size);
   color: #15171b;
 }
 .stat strong.unconfirmed {
@@ -460,10 +462,6 @@ dialog::backdrop {
 .treasure-setting small {
   display: block;
 }
-.treasure-setting .stepper button,
-.treasure-setting .stepper input {
-  min-height: 44px;
-}
 .treasure-setting .stepper {
   flex-shrink: 0;
 }
@@ -506,8 +504,8 @@ dialog::backdrop {
   .identity-text h1 {
     font-size: 19px;
   }
-  .stat strong {
-    font-size: 17px;
+  :root {
+    --stat-value-font-size: 17px;
   }
   .evolution {
     padding: 16px 0;
@@ -691,11 +689,11 @@ h3 {
 .stepper output {
   display: grid;
   place-items: center;
-  min-width: 54px;
-  height: 36px;
+  min-width: 42px;
+  height: 32px;
   border: 1px solid var(--border);
   border-radius: 9px;
-  font-size: 16px;
+  font-size: var(--stat-value-font-size);
   color: #253047;
 }
 .talent,
@@ -762,8 +760,8 @@ h3 {
   margin-top: 3px;
 }
 @media (max-width: 600px) {
-  .stat strong {
-    font-size: 14px;
+  :root {
+    --stat-value-font-size: 14px;
   }
   .stat small.correction {
     font-size: 10px;
