@@ -90,18 +90,10 @@ function TalentCard({
           onChange({ ...settings, talents: { ...settings.talents, [entry.key]: value } });
         return (
           <div className="talent-row" key={entry.key}>
-            <div className="section-heading">
+            <div className="section-heading talent-heading">
               <h3>
                 <IconBadge imageKey={t.image_url} label={entry.name} />
               </h3>
-              <span>
-                Lv{p.level}/{t.max_level ?? '未提供'}
-              </span>
-            </div>
-            <p className="muted">
-              {t.talent_type_name ?? '区分未提供'} · {entry.category}
-            </p>
-            <div className="talent-controls">
               <div className="stepper">
                 <button
                   aria-label={entry.name + 'を下げる'}
@@ -111,6 +103,8 @@ function TalentCard({
                   −
                 </button>
                 <output aria-label={entry.name + 'のレベル'}>{p.level}</output>
+                <span aria-hidden="true">/</span>
+                <span aria-label={entry.name + 'の最大レベル'}>{t.max_level ?? '未提供'}</span>
                 <button
                   aria-label={entry.name + 'を上げる'}
                   disabled={t.max_level === null || p.atMax}
@@ -119,13 +113,15 @@ function TalentCard({
                   ＋
                 </button>
               </div>
-              <span>
-                {p.atMax ? '最大レベル' : p.next === null ? '次のNP：未提供' : `次 ${p.next}NP`}
-              </span>
             </div>
             <div className="section-heading">
               <span className="talent">{correctionLabel}</span>
-              <span>使用 {p.used ?? '未提供'}NP</span>
+              <span className="talent-np">
+                <span>
+                  {p.atMax ? '最大レベル' : p.next === null ? '次のNP：未提供' : `次 ${p.next}NP`}
+                </span>
+                <span>使用 {p.used ?? '未提供'}NP</span>
+              </span>
             </div>
           </div>
         );

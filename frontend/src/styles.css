@@ -679,12 +679,17 @@ h3 {
   color: #15171b;
   margin: 0 0 8px;
 }
-.talent-controls {
-  display: flex;
-  justify-content: space-between;
+.talent-np {
+  display: inline-flex;
+  gap: 12px;
+  white-space: nowrap;
+}
+.talent-row .talent-heading {
   align-items: center;
-  margin: 3px 0 6px;
-  color: var(--muted);
+}
+.talent-heading .stepper {
+  margin-left: auto;
+  flex-shrink: 0;
 }
 .stepper output {
   display: grid;
@@ -769,9 +774,6 @@ h3 {
   .talent-row h3 {
     font-size: 12px;
   }
-  .talent-controls > span {
-    font-size: 10px;
-  }
   .combo-members {
     font-size: 10px;
   }
@@ -852,9 +854,6 @@ h3 {
 }
 .character-detail .level-settings {
   padding-top: 3px;
-}
-.character-detail .talent-controls {
-  margin-block: 3px;
 }
 .character-detail .badges,
 .character-detail .evolution-materials,
