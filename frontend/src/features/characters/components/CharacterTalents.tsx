@@ -62,19 +62,25 @@ function TalentCard({
         const t = entry.dto;
         const p = progress[index];
         const parsed = parseTalentModifiers(t, applicable ? p.level : 0);
+        const hasValidParameter = (key: string) =>
+          t.parameter_values !== null &&
+          typeof t.parameter_values === 'object' &&
+          !Array.isArray(t.parameter_values) &&
+          Object.hasOwn(t.parameter_values, key) &&
+          !parsed.invalidParameters.includes(key);
         const corrections = [
           parsed.movementSpeedIncrease !== 0 ? `移動速度 +${parsed.movementSpeedIncrease}` : '',
-          parsed.productionCostReduction !== 0
+          hasValidParameter('cost_down')
             ? `生産コスト −${parsed.productionCostReduction}円`
             : '',
           parsed.attackFrequencyReductionFrames !== 0
             ? `攻撃頻度 −${parsed.attackFrequencyReductionFrames}F（暫定）`
             : '',
-          parsed.percentages.hp !== 0
-            ? `体力 ${parsed.percentages.hp > 0 ? '+' : ''}${parsed.percentages.hp}%`
+          hasValidParameter('defense_buff_percent')
+            ? `体力 ${parsed.percentages.hp >= 0 ? '+' : ''}${parsed.percentages.hp}%`
             : '',
-          parsed.percentages.attackPower !== 0
-            ? `攻撃力 ${parsed.percentages.attackPower > 0 ? '+' : ''}${parsed.percentages.attackPower}%`
+          hasValidParameter('attack_buff_percent')
+            ? `攻撃力 ${parsed.percentages.attackPower >= 0 ? '+' : ''}${parsed.percentages.attackPower}%`
             : '',
         ].filter(Boolean);
         const correctionLabel = !applicable
@@ -85,7 +91,7 @@ function TalentCard({
               ? '補正計算は未対応'
               : Object.keys(t.parameter_values ?? {}).some((key) => key !== 'action')
                 ? '補正なし'
-                : '戦闘処理は未対応';
+                : '';
         const change = (value: number) =>
           onChange({ ...settings, talents: { ...settings.talents, [entry.key]: value } });
         return (
@@ -104,7 +110,9 @@ function TalentCard({
                 </button>
                 <output aria-label={entry.name + 'のレベル'}>{p.level}</output>
                 <span aria-hidden="true">/</span>
-                <span aria-label={entry.name + 'の最大レベル'}>{t.max_level ?? '未提供'}</span>
+                <span className="talent-max-level" aria-label={entry.name + 'の最大レベル'}>
+                  {t.max_level ?? '未提供'}
+                </span>
                 <button
                   aria-label={entry.name + 'を上げる'}
                   disabled={t.max_level === null || p.atMax}
@@ -115,7 +123,7 @@ function TalentCard({
               </div>
             </div>
             <div className="section-heading">
-              <span className="talent">{correctionLabel}</span>
+              {correctionLabel && <span className="talent">{correctionLabel}</span>}
               <span className="talent-np">
                 <span>
                   {p.atMax ? '最大レベル' : p.next === null ? '次のNP：未提供' : `次 ${p.next}NP`}

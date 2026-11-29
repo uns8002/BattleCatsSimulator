@@ -681,6 +681,7 @@ h3 {
 }
 .talent-np {
   display: inline-flex;
+  margin-left: auto;
   gap: 12px;
   white-space: nowrap;
 }
@@ -690,6 +691,11 @@ h3 {
 .talent-heading .stepper {
   margin-left: auto;
   flex-shrink: 0;
+}
+.talent-max-level {
+  min-width: 2ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 .stepper output {
   display: grid;
