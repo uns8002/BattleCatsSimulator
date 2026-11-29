@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import type { TalentDto } from '../../src/features/characters/api/characterDto';
+import { talentEffectDescription } from '../../src/features/characters/model/talentEffectDescription';
+
+const talent = (parameter_values: TalentDto['parameter_values']): TalentDto => ({
+  image_url: null,
+  talent_type_name: '本能',
+  max_level: 10,
+  np_costs: null,
+  parameter_values,
+});
+
+describe('本能の効果説明', () => {
+  it('発動確率は各レベルの計算後に四捨五入する', () => {
+    const wave = talent({
+      activation_rate_percent: { base: 35 / 9, step: 10 / 9 },
+      wave_level: { base: 6, step: 0 },
+    });
+    const expected = [0, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15];
+    expected.forEach((rate, level) => {
+      expect(talentEffectDescription(wave, level)).toBe(`発動確率 ${rate}% 波動Lv6`);
+    });
+    expect(
+      talentEffectDescription(talent({ activation_rate_percent: { base: 5, step: 0.5 } }), 1),
+    ).toBe('発動確率 6%');
+  });
+  const strengthen = talent({
+    strengthen_attack_percent: { base: 0, step: 1 },
+    strengthen_trigger_hp_percent: { base: 50, step: 0 },
+  });
+  it('発動条件と選択レベルの上昇率を順序固定で表示する', () => {
+    expect(talentEffectDescription(strengthen, 10)).toBe('体力 50% 攻撃力+10%');
+    expect(talentEffectDescription(strengthen, 3)).toBe('体力 50% 攻撃力+3%');
+    expect(talentEffectDescription(strengthen, 0)).toBe('体力 50% 攻撃力+0%');
+  });
+  it.each(['freeze', 'slow', 'weaken', 'curse'])('%s耐性を短縮率で表示する', (kind) => {
+    const entry = talent({ [`${kind}_duration_reduction_percent`]: { base: 10, step: 1 } });
+    expect(talentEffectDescription(entry, 10)).toBe('短縮率 20%');
+    expect(talentEffectDescription(entry, 0)).toBe('短縮率 0%');
+    expect(talentEffectDescription(entry, 99)).toBe('短縮率 20%');
+  });
+  it('距離とダメージの軽減を区別する', () => {
+    expect(
+      talentEffectDescription(
+        talent({ knockback_distance_reduction_percent: { base: 0, step: 5 } }),
+        10,
+      ),
+    ).toBe('距離短縮率 50%');
+    expect(
+      talentEffectDescription(talent({ wave_damage_reduction_percent: { base: 0, step: 5 } }), 10),
+    ).toBe('ダメージ軽減率 50%');
+  });
+  it('欠損・不正な値から効果を作らない', () => {
+    const cases: TalentDto['parameter_values'][] = [
+      null,
+      { action: 'add' },
+      { strengthen_attack_percent: { base: 10 } },
+      { freeze_duration_reduction_percent: { base: 110, step: 0 } },
+    ];
+    for (const parameters of cases) {
+      expect(talentEffectDescription(talent(parameters), 10)).toBe('');
+    }
+  });
+});

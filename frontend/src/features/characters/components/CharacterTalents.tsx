@@ -3,6 +3,7 @@ import type { CharacterDetailDto, CharacterFormDto } from '../api/characterDto';
 import type { CharacterSettings } from '../model/state';
 import { talentEntries, talentProgress, type TalentDisplay } from '../model/characterDisplay';
 import { parseTalentModifiers } from '../model/talentModifiers';
+import { talentEffectDescription } from '../model/talentEffectDescription';
 import { IconBadge } from '../../../shared/ui/IconBadge';
 export function CharacterTalents({
   character,
@@ -69,6 +70,7 @@ function TalentCard({
           Object.hasOwn(t.parameter_values, key) &&
           !parsed.invalidParameters.includes(key);
         const corrections = [
+          talentEffectDescription(t, p.level),
           parsed.movementSpeedIncrease !== 0 ? `移動速度 +${parsed.movementSpeedIncrease}` : '',
           hasValidParameter('cost_down')
             ? `生産コスト −${parsed.productionCostReduction}円`

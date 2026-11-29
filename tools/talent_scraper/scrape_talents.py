@@ -362,6 +362,20 @@ def convert_all_parameters(item, conversion):
         result[0]['source_minimum'] = match[1]
         result[0]['source_maximum'] = match[2]
         result[0]['conversion_factor'] = 1.5
+    if conversion == 'wave_all_parameters':
+        # ユーザー指定: 発動確率は各Lvの線形補間結果を四捨五入する。
+        rate = result[0]
+        if rate['base'] is not None:
+            base, step = Fraction(str(rate['base'])), Fraction(str(rate['step']))
+            rounded = {str(lv): int(base + step * lv + Fraction(1, 2))
+                       for lv in range(1, item['max_level'] + 1)}
+            numeric_base, numeric_step = float(base), float(step)
+            if any(int(numeric_base + numeric_step * lv + 0.5) != rounded[str(lv)]
+                   for lv in range(1, item['max_level'] + 1)):
+                raise ReviewError('発動確率の数値変換後に四捨五入結果が不一致')
+            rate.update(base=numeric_base, step=numeric_step, levels=rounded,
+                        rounding='half_up', warnings=[],
+                        conversion='各Lvのbase + step × Lvを四捨五入（ユーザー指定）')
     return result
 
 
@@ -463,6 +477,8 @@ def normalize(item, db, identity, duplicate=False, mappings=()):
                         reasons.append('parameter_schema integerと効果値が不整合: ' + key)
                     else:
                         values[key] = {'base': calc['base'], 'step': calc['step']}
+                        if calc.get('rounding'):
+                            values[key]['rounding'] = calc['rounding']
             # Every master-defined parameter is mandatory, including constants.
             missing = sorted(set(schema) - set(values))
             result['schema_check'] = {'required_keys': sorted(schema),

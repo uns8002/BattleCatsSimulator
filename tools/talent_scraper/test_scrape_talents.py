@@ -63,11 +63,14 @@ class CoreTests(unittest.TestCase):
             'activation_rate_percent': {'type': 'integer', 'unit': '%'},
             'wave_level': {'type': 'integer', 'unit': 'Lv'}})
         rate, level = s.convert_all_parameters(item, 'wave_all_parameters')
-        self.assertEqual(rate['step'], '10/9')
+        self.assertAlmostEqual(rate['step'], 10 / 9)
+        self.assertEqual(list(rate['levels'].values()), [5, 6, 7, 8, 9, 11, 12, 13, 14, 15])
+        self.assertEqual(rate['rounding'], 'half_up')
         self.assertEqual((level['base'], level['step']), (6, 0))
         result = s.normalize(item, db, identity, mappings=mapping)
-        self.assertEqual(result['status'], '未解決')
-        self.assertIsNone(result['sql'])
+        self.assertIsNotNone(result['sql'])
+        self.assertIn('INSERT', result['sql'])
+        self.assertEqual(result['parameter_values']['activation_rate_percent']['rounding'], 'half_up')
         self.assertEqual(result['parameter_values']['wave_level'], {'base': 6, 'step': 0})
         item['description'] = '5 -> 50%でLv 6 波動 を放つ'
         result = s.normalize(item, db, identity, mappings=mapping)

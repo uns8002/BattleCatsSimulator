@@ -109,4 +109,4 @@
 | 攻撃力低下無効 | abilities.immune_to_weaken | なし（空schema） | action=add |
 | 波動 | abilities.wave_attack | activation_rate_percent, wave_level | 発動率5〜15%、波動Lv6固定 |
 
-波動Lvはbase=6 / step=0として抽出します。掲載発動率5〜15%をLv1〜10で線形計算するとstep=10/9となり、マスタのinteger定義と整合しません。丸めや掲載値の訂正は行わず、波動は未解決としてSQL対象外にします。コスト減少20〜200は既存ルールで1.5倍し30〜300円に換算します。
+波動Lvはbase=6 / step=0として抽出します。掲載発動率5〜15%はユーザー指定により、Lvごとの線形計算結果を四捨五入します（5, 6, 7, 8, 9, 11, 12, 13, 14, 15%）。SQLには数値のbase/stepと `rounding: "half_up"` を保存し、各Lvの丸め後の値でinteger定義を検証します。利用側も計算後に四捨五入してください。コスト減少20〜200は既存ルールで1.5倍し30〜300円に換算します。
