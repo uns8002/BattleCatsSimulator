@@ -98,7 +98,7 @@ export function applyTalentModifiers(
   };
 }
 
-// 保存された短縮量Fを使用。%→Fは収集ツールの暫定式で各Lv検証済み。
+// 保存された短縮量Fを使用。%→Fは収集ツールのユーザー指定式で各Lv検証済み。
 export function applyAttackFrequencyReduction(
   frequency: number | null,
   startup: number | null,

@@ -23,11 +23,11 @@
 |---|---|---|---|---|
 | 攻撃力アップ | 攻撃力アップ | strengthen / 1 | strengthen_trigger_hp_percent / strengthen_attack_percent | 全項目を取得。catid=272のみ既知の相違で保留 |
 | ふっとばし無効 | ふっとばし無効 | immune_to_knockback / 32 | なし | 仮対応・追加型 |
-| 攻撃間隔短縮 | 攻撃間隔短縮 | attack_frequency_up / 57 | attack_frequency_reduction_frames | 暫定式でFへ変換、全Lv検証 |
+| 攻撃間隔短縮 | 攻撃間隔短縮 | attack_frequency_up / 57 | attack_frequency_reduction_frames | ユーザー指定式でFへ変換、全Lv検証 |
 | 波動ダメージ無効 | 波動ダメージ無効 | immune_to_waves / 33 | なし | 仮対応・追加型 |
 | 動きを止める無効 | 動きを止める無効 | immune_to_freeze / 30 | なし | 仮対応・追加型 |
 
-攻撃力アップは仮にenhanceとしていますが、登録対象外です。サイトは「体力が100%未満の時、攻撃力23〜50%上昇」、DBは発動体力80%、攻撃倍率150（第1・2形態）／200（第3形態）です。サイトの上昇率をそのまま既存倍率に置換しません。攻撃間隔短縮はユーザー指定の暫定式 `floor((攻撃頻度F - 攻撃発生F) × 短縮率 / 100 + 0.5)` で短縮Fに変換します。279F・80Fの場合、Lv1〜10は6〜60F短縮となり、base=0 / step=6。ゲーム内部の正確な計算式は未確認です。
+攻撃力アップは仮にenhanceとしていますが、登録対象外です。サイトは「体力が100%未満の時、攻撃力23〜50%上昇」、DBは発動体力80%、攻撃倍率150（第1・2形態）／200（第3形態）です。サイトの上昇率をそのまま既存倍率に置換しません。攻撃間隔短縮はユーザー指定式 `floor((攻撃頻度F - 攻撃発生F) × 短縮率 / 100 + 0.5)` で短縮Fに変換します。279F・80Fの場合、Lv1〜10は6〜60F短縮となり、base=0 / step=6。ゲーム内部の正確な計算式は未確認です。
 
 攻撃力アップの `unresolved_reason` は確認が済むまでSQL生成を止めます。規則確定時にはこの理由欄だけでなく、定数・条件・単位換算の実装も合わせて更新してください。
 
@@ -110,3 +110,66 @@
 | 波動 | abilities.wave_attack | activation_rate_percent, wave_level | 発動率5〜15%、波動Lv6固定 |
 
 波動Lvはbase=6 / step=0として抽出します。掲載発動率5〜15%はユーザー指定により、Lvごとの線形計算結果を四捨五入します（5, 6, 7, 8, 9, 11, 12, 13, 14, 15%）。SQLには数値のbase/stepと `rounding: "half_up"` を保存し、各Lvの丸め後の値でinteger定義を検証します。利用側も計算後に四捨五入してください。コスト減少20〜200は既存ルールで1.5倍し30〜300円に換算します。
+
+## catid=149（ねこ人魚・ネコカメラマン）で追加した対応
+
+クリティカルは最大Lv1の解放型と最大Lv2〜10の強化型を`max_level_range`で区別します。
+解放型の「2%でクリティカル」はabilities.criticalのactivation_rate_percentにbase=2 / step=0、action=addとして登録します。原文全体・Lv1のみ・確率範囲を検証し、未知の表記を補完しません。既存の強化型はaction=enhanceのままです。
+生き残る5〜50%、波動耐性23〜50%、基本体力・基本攻撃力2〜20%は既存処理で変換します。
+
+## catid=25（ネコムート）で追加した対応
+
+| サイト本能名 | マスタ | 全パラメータキー | 変換値 |
+|---|---|---|---|
+| 爆波 | abilities.explosion | activation_rate_percent, explosion_range | 発動率28〜100%（base=20 / step=8）、発生範囲200（base=200 / step=0） |
+| 動きを遅くする無効 | abilities.immune_to_slow | なし（空schema） | action=add |
+
+爆波の「範囲200~200」は両端が一致するため固定の発生範囲200として格納します。両端が異なる場合は単一のexplosion_rangeへ推測変換せず未解決にします。移動速度上昇1〜10は既存処理で変換します。
+
+## catid=362（セイバー）で追加した対応
+
+「追加対象: 古代種」をeffect_targets.relicへ仮マッピングし、form_effect_target_talentsの属性追加行を生成します。パラメータのない対象属性なのでparameter_valuesは作成しません。
+波動は既存処理で発動率2〜20%（base=0 / step=2）と波動Lv3（base=3 / step=0）の両方を抽出します。古代呪い無効、基本体力・基本攻撃力2〜20%も既存処理で対応します。
+
+## catid=307（ネコジャンパー・ネコ奥様）で追加した対応
+
+「渾身の一撃」をabilities.savage_blowへ仮マッピングします。マスタ定義の全項目はactivation_rate_percentのみで、3〜30%をbase=0 / step=3、action=addとして登録します。
+「、追加ダメージ 200%」は固定説明として完全一致で数値残存チェックから除外し、原文に保持します。マスタにない追加ダメージキーは作成しません。異なる倍率や追加数値は未解決になります。
+攻撃力低下耐性・呪い耐性16〜70%、基本体力・基本攻撃力2〜20%は既存処理で対応します。
+
+## catid=57（ネコシュバリエ・ネコパラディン）で追加した対応
+
+ゾンビキラーはabilities.zombie_killer（空schema、action=add）へ対応します。
+攻撃無効はeffects.dodge_attackへ対応し、activation_rate_percentは3〜30%（base=0 / step=3）、dodge_duration_framesは2秒×30=60F（base=60 / step=0）を格納候補にします。発動率と持続時間の両方を必須として抽出し、整数Fに変換できない場合は丸めず未解決にします。
+攻撃無効のNP配列[150,20,20,20,20,25,25,25,25,25]は参照時のマスタと一致せず、SQL対象外です。NPマスタは変更せず、候補値と理由を確認用出力に残します。
+
+## catid=125（武田信玄）で追加した対応
+
+| サイト本能名 | 対応マスタ |
+|---|---|
+| 追加対象: 天使 | effect_targets.angel |
+| 追加対象: 赤 | effect_targets.red（赤い敵） |
+| 追加対象: ゾンビ | effect_targets.zombie |
+
+いずれもform_effect_target_talentsへ属性追加行を生成し、parameter_valuesは作成しません。天使は通常本能、赤・ゾンビは超本能として取得した区分を保持します。追加対象の悪魔は既存マッピングで対応します。
+バリアブレイク32〜50%はbase=30 / step=2、基本体力・基本攻撃力2〜20%はbase=0 / step=2、コスト減少100〜1000は1.5倍して150〜1500円（base=0 / step=150）です。
+
+## catid=649（服部半蔵）で追加した対応
+
+小波動をabilities.mini_waveへ仮マッピングします。activation_rate_percentは5〜50%（base=0 / step=5）、mini_wave_levelはLv3固定（base=3 / step=0）、action=addです。発動率・小波動Lvの両方を必須として抽出し、未知の数値や不正な範囲は未解決とします。
+攻撃力低下無効、呪い耐性16〜70%、基本体力・基本攻撃力2〜20%は既存処理で対応します。
+
+## catid=174（マンボ王・太平洋の主）で追加した対応
+
+小烈波をabilities.mini_surgeへ仮マッピングします。全4項目を抽出し、activation_rate_percentは28〜100%（base=20 / step=8）、mini_surge_levelは5、mini_surge_start_rangeは500、mini_surge_end_rangeは1000（固定3項目はstep=0）、action=addです。範囲欠落・逆転や余分な数値は未解決にします。
+攻撃無効17〜80%（base=10 / step=7）・持続1秒=30F、基本攻撃力2〜20%は既存処理で対応します。
+
+## catid=257（天空神ゼウス）で追加した対応
+
+超獣特効はabilities.behemoth_slayer（空schema、action=add）へ対応します。固定説明「「超獣特効」を獲得（攻撃ダメージ x2.5、受けるダメージ x0.6）、5%で攻撃無効を発動、持続 1秒」全体を完全一致で数値残存チェックから除外し、原文を保持します。マスタにない倍率・無効時間キーや別の攻撃無効行は作成しません。別の数値は未解決になります。
+動きを遅くするはeffects.slowのactivation_rate_percent（100固定）とslow_duration_framesに対応します。掲載0.33〜1秒を30倍すると9.9〜30Fとなり、integer定義を満たさないためSQL対象外です。丸めや掲載値の補正は行いません。
+
+## catid=47（ねこファイター・マキシマムファイター）で追加した対応
+
+ワープ耐性をabilities.resist_warpへ仮マッピングします。マスタの全パラメータはwarp_duration_reduction_percent（ワープ時間短縮率、integer、%）で、掲載5〜50%をbase=0 / step=5、action=addとして出力します。
+動きを遅くする無効、呪い耐性16〜70%、攻撃力低下無効、基本体力2〜20%は既存処理で対応します。

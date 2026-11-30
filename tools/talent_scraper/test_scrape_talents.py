@@ -80,6 +80,102 @@ class CoreTests(unittest.TestCase):
             with self.assertRaises(s.ReviewError):
                 s.convert_all_parameters(dict(item, description=description), 'wave_all_parameters')
 
+    def test_critical_unlock(self):
+        item = {'description': '2%でクリティカル', 'min_level': 1, 'max_level': 1}
+        calc = s.convert_all_parameters(item, 'critical_unlock')[0]
+        self.assertEqual((calc['base'], calc['step'], calc['levels']), (2, 0, {'1': 2}))
+        for change in [{'max_level': 10}, {'description': '101%でクリティカル'},
+                       {'description': '2%でクリティカル 10秒'}, {'description': '2 -> 20%でクリティカル'}]:
+            with self.assertRaises(s.ReviewError):
+                s.convert_all_parameters(dict(item, **change), 'critical_unlock')
+        item, db, identity, mappings = self.fixture()
+        mappings[0]['max_level_range'] = [2, 10]
+        self.assertIsNotNone(s.normalize(item, db, identity, mappings=mappings)['sql'])
+        mappings[0]['max_level_range'] = [1, 1]
+        self.assertIsNone(s.normalize(item, db, identity, mappings=mappings)['sql'])
+
+    def test_explosion_all_parameters(self):
+        item, db, identity, mappings = self.fixture()
+        item['description'] = '28 -> 100%で爆波を放つ、範囲 200~200'
+        mappings[0].update(conversion='explosion_all_parameters', parameter_keys=['activation_rate_percent', 'explosion_range'])
+        db['abilities']['rows'][0]['parameter_schema'] = json.dumps({
+            'activation_rate_percent': {'type': 'integer', 'unit': '%'},
+            'explosion_range': {'type': 'integer', 'unit': '距離'}})
+        result = s.normalize(item, db, identity, mappings=mappings)
+        self.assertEqual(result['parameter_values'], {'action': 'add',
+            'activation_rate_percent': {'base': 20, 'step': 8},
+            'explosion_range': {'base': 200, 'step': 0}})
+        self.assertIsNotNone(result['sql'])
+        self.assertEqual(result['schema_check']['missing_keys'], [])
+        for description in ['28 -> 100%で爆波を放つ、範囲 100~200',
+                            '28 -> 101%で爆波を放つ、範囲 200~200',
+                            '28 -> 100%で爆波を放つ', item['description'] + ' 10秒']:
+            failed = s.normalize(dict(item, description=description), db, identity, mappings=mappings)
+            self.assertIsNone(failed['sql'])
+            self.assertEqual(failed['status'], '未解決')
+
+    def test_dodge_all_parameters(self):
+        item = {'description': '3 -> 30%で攻撃無効を発動、持続 2秒', 'min_level': 1, 'max_level': 10}
+        values = s.convert_all_parameters(item, 'dodge_all_parameters')
+        self.assertEqual([(v['base'], v['step'], v['unit']) for v in values], [(0, 3, '%'), (60, 0, 'F')])
+        for description in ['3 -> 101%で攻撃無効を発動、持続 2秒',
+                            '3 -> 30%で攻撃無効を発動、持続 0.01秒',
+                            '3 -> 30%で攻撃無効を発動', item['description'] + ' 5%']:
+            with self.assertRaises(s.ReviewError):
+                s.convert_all_parameters(dict(item, description=description), 'dodge_all_parameters')
+
+    def test_mini_wave_all_parameters(self):
+        item, db, identity, mappings = self.fixture()
+        item['description'] = '5 -> 50%でLv 3 小波動 を放つ'
+        mappings[0].update(conversion='mini_wave_all_parameters', parameter_keys=['activation_rate_percent', 'mini_wave_level'])
+        db['abilities']['rows'][0]['parameter_schema'] = json.dumps({
+            'activation_rate_percent': {'type': 'integer', 'unit': '%'},
+            'mini_wave_level': {'type': 'integer', 'unit': 'Lv'}})
+        result = s.normalize(item, db, identity, mappings=mappings)
+        self.assertEqual(result['parameter_values'], {'action': 'add',
+            'activation_rate_percent': {'base': 0, 'step': 5},
+            'mini_wave_level': {'base': 3, 'step': 0}})
+        self.assertIsNotNone(result['sql'])
+        self.assertEqual(result['schema_check']['missing_keys'], [])
+        for description in ['5 -> 101%でLv 3 小波動 を放つ', '5 -> 50%でLv 0 小波動 を放つ',
+                            '5 -> 50%で小波動を放つ', item['description'] + ' 20%']:
+            self.assertIsNone(s.normalize(dict(item, description=description), db, identity, mappings=mappings)['sql'])
+
+    def test_mini_surge_all_parameters(self):
+        item, db, identity, mappings = self.fixture()
+        item['description'] = '28 -> 100%でLv 5 小烈波 を放つ、範囲 500~1000'
+        keys = ['activation_rate_percent', 'mini_surge_level', 'mini_surge_start_range', 'mini_surge_end_range']
+        mappings[0].update(conversion='mini_surge_all_parameters', parameter_keys=keys)
+        db['abilities']['rows'][0]['parameter_schema'] = json.dumps({
+            k: {'type': 'integer', 'unit': u} for k, u in zip(keys, ['%', 'Lv', '距離', '距離'])})
+        result = s.normalize(item, db, identity, mappings=mappings)
+        self.assertEqual([result['parameter_values'][k] for k in keys], [
+            {'base': 20, 'step': 8}, {'base': 5, 'step': 0},
+            {'base': 500, 'step': 0}, {'base': 1000, 'step': 0}])
+        self.assertIsNotNone(result['sql'])
+        self.assertEqual(result['schema_check']['missing_keys'], [])
+        for description in [item['description'].replace('500~1000', '1000~500'),
+                            item['description'].replace('100%', '101%'),
+                            '28 -> 100%でLv 5 小烈波 を放つ', item['description'] + ' 10%']:
+            self.assertIsNone(s.normalize(dict(item, description=description), db, identity, mappings=mappings)['sql'])
+
+    def test_slow_seconds_and_integer_schema(self):
+        item, db, identity, mappings = self.fixture()
+        item['description'] = '100%で動きを遅くする、持続 0.33秒 -> 1秒'
+        mappings[0].update(conversion='slow_all_parameters', parameter_keys=['activation_rate_percent', 'slow_duration_frames'])
+        db['abilities']['rows'][0]['parameter_schema'] = json.dumps({
+            'activation_rate_percent': {'type': 'integer', 'unit': '%'},
+            'slow_duration_frames': {'type': 'integer', 'unit': 'F'}})
+        result = s.normalize(item, db, identity, mappings=mappings)
+        self.assertIsNone(result['sql'])
+        self.assertEqual(result['calculations'][1]['minimum'], 9.9)
+        item['description'] = '100%で動きを遅くする、持続 0.1秒 -> 1秒'
+        result = s.normalize(item, db, identity, mappings=mappings)
+        self.assertIsNotNone(result['sql'])
+        self.assertEqual(result['parameter_values']['slow_duration_frames'], {'base': 0, 'step': 3})
+        for description in ['101%で動きを遅くする、持続 0.1秒 -> 1秒', item['description'] + ' 5%']:
+            self.assertIsNone(s.normalize(dict(item, description=description), db, identity, mappings=mappings)['sql'])
+
     def test_cost_down_standard_yen(self):
         for low, high, step in [(10, 100, 15), (20, 200, 30)]:
             item = {'description': f'生産コスト {low} -> {high} 減少', 'min_level': 1, 'max_level': 10}
@@ -138,6 +234,10 @@ class CoreTests(unittest.TestCase):
         form = '<section id="form-1" class="cat-form-card"><div class="cat-form-card__header"><h3 class="cat-form-card__title">Ａ</h3></div><div class="cat-form-card__tags"><span class="cat-chip">CAT 106</span></div></section>'
         empty = '<section id="cat-talents">通常本能 0 超本能 0</section>'
         self.assertEqual(s.parse_page(form + empty, 106)[1], [])
+        unavailable = '<section id="cat-talents"><strong>本能・超本能</strong><span>表示できるデータはまだありません。</span></section>'
+        _, items, errors = s.parse_page(form + unavailable, 106)
+        self.assertEqual(items, [])
+        self.assertEqual(errors, ['サイトに本能・超本能の掲載データなし（本能の有無は断定しません）'])
         with self.assertRaises(s.ReviewError):
             s.parse_page(form + '<p>本能なし</p>', 106)
         group = '<section class="cat-talent-group"><h4 class="cat-talent-group__title">通常本能</h4><span class="cat-chip--strong">1 項目</span><li class="cat-talent-list__item"><h5 class="cat-talent-list__title">X</h5><div class="cat-talent-list__meta">Lv 1-10 NP 合計 10</div><p class="cat-talent-list__summary">確率 1 -&gt; 10%、時間 2秒 -&gt; 20秒</p><p class="cat-talent-list__np">NP：1 / 1 / 1 / 1 / 1 / 1 / 1 / 1 / 1 / 1</p></li></section>'

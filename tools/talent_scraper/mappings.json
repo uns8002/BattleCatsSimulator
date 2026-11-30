@@ -190,7 +190,11 @@
     ],
     "action": "enhance",
     "attack_order": null,
-    "provisional": true
+    "provisional": true,
+    "max_level_range": [
+      2,
+      10
+    ]
   },
   {
     "source_name": "ふっとばし耐性",
@@ -339,5 +343,171 @@
     "attack_order": null,
     "provisional": true,
     "conversion": "wave_all_parameters"
+  },
+  {
+    "source_name": "クリティカル",
+    "master_table": "abilities",
+    "master_code": "critical",
+    "parameter_keys": [
+      "activation_rate_percent"
+    ],
+    "action": "add",
+    "attack_order": null,
+    "provisional": true,
+    "max_level_range": [
+      1,
+      1
+    ],
+    "conversion": "critical_unlock"
+  },
+  {
+    "source_name": "爆波",
+    "master_table": "abilities",
+    "master_code": "explosion",
+    "parameter_keys": [
+      "activation_rate_percent",
+      "explosion_range"
+    ],
+    "action": "add",
+    "attack_order": null,
+    "provisional": true,
+    "conversion": "explosion_all_parameters"
+  },
+  {
+    "source_name": "動きを遅くする無効",
+    "master_table": "abilities",
+    "master_code": "immune_to_slow",
+    "parameter_keys": [],
+    "action": "add",
+    "attack_order": null,
+    "provisional": true
+  },
+  {
+    "source_name": "追加対象: 古代種",
+    "master_table": "effect_targets",
+    "master_code": "relic",
+    "parameter_keys": [],
+    "provisional": true
+  },
+  {
+    "source_name": "渾身の一撃",
+    "master_table": "abilities",
+    "master_code": "savage_blow",
+    "parameter_keys": [
+      "activation_rate_percent"
+    ],
+    "action": "add",
+    "attack_order": null,
+    "provisional": true,
+    "non_parameter_phrases": [
+      "、追加ダメージ 200%"
+    ]
+  },
+  {
+    "source_name": "ゾンビキラー",
+    "master_table": "abilities",
+    "master_code": "zombie_killer",
+    "parameter_keys": [],
+    "action": "add",
+    "attack_order": null,
+    "provisional": true
+  },
+  {
+    "source_name": "攻撃無効",
+    "master_table": "effects",
+    "master_code": "dodge_attack",
+    "parameter_keys": [
+      "activation_rate_percent",
+      "dodge_duration_frames"
+    ],
+    "action": "add",
+    "attack_order": null,
+    "provisional": true,
+    "conversion": "dodge_all_parameters"
+  },
+  {
+    "source_name": "追加対象: 天使",
+    "master_table": "effect_targets",
+    "master_code": "angel",
+    "parameter_keys": [],
+    "provisional": true
+  },
+  {
+    "source_name": "追加対象: 赤",
+    "master_table": "effect_targets",
+    "master_code": "red",
+    "parameter_keys": [],
+    "provisional": true
+  },
+  {
+    "source_name": "追加対象: ゾンビ",
+    "master_table": "effect_targets",
+    "master_code": "zombie",
+    "parameter_keys": [],
+    "provisional": true
+  },
+  {
+    "source_name": "小波動",
+    "master_table": "abilities",
+    "master_code": "mini_wave",
+    "parameter_keys": [
+      "activation_rate_percent",
+      "mini_wave_level"
+    ],
+    "action": "add",
+    "attack_order": null,
+    "provisional": true,
+    "conversion": "mini_wave_all_parameters"
+  },
+  {
+    "source_name": "小烈波",
+    "master_table": "abilities",
+    "master_code": "mini_surge",
+    "parameter_keys": [
+      "activation_rate_percent",
+      "mini_surge_level",
+      "mini_surge_start_range",
+      "mini_surge_end_range"
+    ],
+    "action": "add",
+    "attack_order": null,
+    "provisional": true,
+    "conversion": "mini_surge_all_parameters"
+  },
+  {
+    "source_name": "超獣特効",
+    "master_table": "abilities",
+    "master_code": "behemoth_slayer",
+    "parameter_keys": [],
+    "action": "add",
+    "attack_order": null,
+    "provisional": true,
+    "non_parameter_phrases": [
+      "「超獣特効」を獲得（攻撃ダメージ x2.5、受けるダメージ x0.6）、5%で攻撃無効を発動、持続 1秒"
+    ]
+  },
+  {
+    "source_name": "動きを遅くする",
+    "master_table": "effects",
+    "master_code": "slow",
+    "parameter_keys": [
+      "activation_rate_percent",
+      "slow_duration_frames"
+    ],
+    "action": "add",
+    "attack_order": null,
+    "provisional": true,
+    "conversion": "slow_all_parameters"
+  },
+  {
+    "source_name": "ワープ耐性",
+    "master_table": "abilities",
+    "master_code": "resist_warp",
+    "parameter_keys": [
+      "warp_duration_reduction_percent"
+    ],
+    "action": "add",
+    "attack_order": null,
+    "provisional": true
   }
 ]

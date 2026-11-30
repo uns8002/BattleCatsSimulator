@@ -181,7 +181,9 @@ def parse_page(html, catid):
             errors.append('HTML構造変更: 本能項目数不一致 ' + title)
     if not groups:
         label = panel.get_text(' ', strip=True)
-        if not ('通常本能 0' in label and '超本能 0' in label) and label not in ('本能なし', '本能はありません'):
+        if label == '本能・超本能 表示できるデータはまだありません。':
+            errors.append('サイトに本能・超本能の掲載データなし（本能の有無は断定しません）')
+        elif not ('通常本能 0' in label and '超本能 0' in label) and label not in ('本能なし', '本能はありません'):
             errors.append('HTML構造変更: 本能グループ欠落')
     return forms, talents, errors
 
@@ -252,7 +254,7 @@ def match_np(item, db):
 
 
 def frequency_reduction(frequency, startup, percent):
-    """暫定仕様: floor((frequency-startup)*percent/100 + 0.5)."""
+    """ユーザー指定式: floor((frequency-startup)*percent/100 + 0.5)."""
     if not isinstance(frequency, int) or not isinstance(startup, int) or not 0 <= startup <= frequency or frequency <= 0:
         raise ReviewError('攻撃頻度・攻撃発生Fが欠落または不正')
     rate = Fraction(str(percent))
@@ -313,6 +315,14 @@ def convert_freeze(item):
 
 def convert_all_parameters(item, conversion):
     """Parse only explicit supported descriptions, including fixed parameters."""
+    if conversion == 'critical_unlock':
+        match = re.fullmatch(r'(\d+)%でクリティカル', item.get('description') or '')
+        if not match or item['min_level'] != 1 or item['max_level'] != 1 or not 0 <= int(match[1]) <= 100:
+            raise ReviewError('クリティカル解放型の固定発動率を抽出できない')
+        rate = int(match[1])
+        return [{'base': rate, 'step': 0, 'levels': {'1': rate}, 'minimum': rate,
+                 'maximum': rate, 'unit': '%', 'max_unit': '%', 'source_text': match[0],
+                 'warnings': [], 'conversion': 'Lv1解放時の固定発動率'}]
     if conversion == 'strengthen_all_parameters':
         match = re.fullmatch(r'体力が(\d+(?:\.\d+)?)%(未満|以下)の時、攻撃力(\d+(?:\.\d+)?)\s*->\s*(\d+(?:\.\d+)?)%上昇', item.get('description') or '')
         if not match:
@@ -342,6 +352,49 @@ def convert_all_parameters(item, conversion):
         if not 0 <= Fraction(low) <= Fraction(high) <= 100 or int(level) < 1:
             raise ReviewError('波動パラメータの範囲不正')
         triples = [(low, high, '%'), (level, level, 'Lv')]
+    elif conversion == 'mini_wave_all_parameters':
+        match = re.fullmatch(r'(\d+(?:\.\d+)?)\s*->\s*(\d+(?:\.\d+)?)%でLv\s*(\d+)\s*小波動\s*を放つ', item.get('description') or '')
+        if not match:
+            raise ReviewError('小波動の発動率・Lvを抽出できない')
+        low, high, level = match.groups()
+        if not 0 <= Fraction(low) <= Fraction(high) <= 100 or int(level) < 1:
+            raise ReviewError('小波動パラメータの範囲不正')
+        triples = [(low, high, '%'), (level, level, 'Lv')]
+    elif conversion == 'explosion_all_parameters':
+        match = re.fullmatch(r'(\d+(?:\.\d+)?)\s*->\s*(\d+(?:\.\d+)?)%で爆波を放つ、範囲\s*(\d+)\s*[~〜～]\s*(\d+)', item.get('description') or '')
+        if not match:
+            raise ReviewError('爆波の発動率・発生範囲を抽出できない')
+        low, high, start, end = match.groups()
+        if not 0 <= Fraction(low) <= Fraction(high) <= 100:
+            raise ReviewError('爆波発動率の範囲不正')
+        if int(start) != int(end):
+            raise ReviewError('爆波の発生範囲が固定値でなく、単一のexplosion_rangeに格納できない')
+        triples = [(low, high, '%'), (start, start, '距離')]
+    elif conversion == 'slow_all_parameters':
+        match = re.fullmatch(r'(\d+(?:\.\d+)?)%で動きを遅くする、持続\s*(\d+(?:\.\d+)?)秒\s*->\s*(\d+(?:\.\d+)?)秒', item.get('description') or '')
+        if not match:
+            raise ReviewError('鈍足の発動率・持続時間を抽出できない')
+        rate, low, high = map(Fraction, match.groups())
+        if not 0 <= rate <= 100 or not 0 <= low <= high:
+            raise ReviewError('鈍足の発動率または持続時間の範囲不正')
+        triples = [(rate, rate, '%'), (low * 30, high * 30, 'F')]
+    elif conversion == 'dodge_all_parameters':
+        match = re.fullmatch(r'(\d+(?:\.\d+)?)\s*->\s*(\d+(?:\.\d+)?)%で攻撃無効を発動、持続\s*(\d+(?:\.\d+)?)秒', item.get('description') or '')
+        if not match:
+            raise ReviewError('攻撃無効の発動率・持続時間を抽出できない')
+        low, high, seconds = match.groups()
+        frames = Fraction(seconds) * 30
+        if not 0 <= Fraction(low) <= Fraction(high) <= 100 or frames <= 0 or frames.denominator != 1:
+            raise ReviewError('攻撃無効の発動率または持続Fが不正（丸めなし）')
+        triples = [(low, high, '%'), (frames, frames, 'F')]
+    elif conversion == 'mini_surge_all_parameters':
+        match = re.fullmatch(r'(\d+(?:\.\d+)?)\s*->\s*(\d+(?:\.\d+)?)%でLv\s*(\d+)\s*小烈波\s*を放つ、範囲\s*(\d+)\s*[~〜～]\s*(\d+)', item.get('description') or '')
+        if not match:
+            raise ReviewError('小烈波の発動率・Lv・範囲を抽出できない')
+        low, high, level, start, end = match.groups()
+        if not 0 <= Fraction(low) <= Fraction(high) <= 100 or int(level) < 1 or int(start) > int(end):
+            raise ReviewError('小烈波パラメータの範囲不正')
+        triples = [(low, high, '%'), (level, level, 'Lv'), (start, start, '距離'), (end, end, '距離')]
     elif conversion == 'surge_all_parameters':
         match = re.fullmatch(r'(\d+(?:\.\d+)?)\s*->\s*(\d+(?:\.\d+)?)%でLv\s*(\d+)\s*烈波攻撃\s*を放つ、範囲\s*(\d+)\s*[~〜～]\s*(\d+)', item.get('description') or '')
         if not match:
@@ -404,7 +457,9 @@ def normalize(item, db, identity, duplicate=False, mappings=()):
                 reasons.append(str(exc))
         if item['max_level'] > 1 and not item['parameters']:
             reasons.append('最小値・最大値取得不可（元文字列を参照）')
-    matches = [m for m in mappings if m['source_name'] == item['name']]
+    matches = [m for m in mappings if m['source_name'] == item['name']
+               and ('max_level_range' not in m or item.get('max_level') is not None
+                    and m['max_level_range'][0] <= item['max_level'] <= m['max_level_range'][1])]
     if len(matches) != 1:
         reasons.append('本能名のマッピングなし、または複数候補')
     else:
@@ -440,7 +495,6 @@ def normalize(item, db, identity, duplicate=False, mappings=()):
                     if len(result['calculations']) != 1:
                         raise ReviewError('攻撃間隔短縮の数値範囲が一意でない')
                     result['calculations'] = [convert_frequency(result['calculations'][0], db, identity)]
-                    result['warnings'].append('攻撃間隔短縮はユーザー指定の暫定式。ゲーム内部の正確な式は未確認')
                 except (ReviewError, ValueError, TypeError, KeyError) as exc:
                     reasons.append(str(exc) if isinstance(exc, ReviewError) else '攻撃間隔短縮の変換データ不正')
             fully_parsed = False
@@ -451,7 +505,7 @@ def normalize(item, db, identity, duplicate=False, mappings=()):
                     result['warnings'] = [w for w in result['warnings'] if w != 'stepが小数（丸めなし）']
                 except (ReviewError, ValueError, TypeError) as exc:
                     reasons.append(str(exc) if isinstance(exc, ReviewError) else '停止パラメータ変換不可')
-            if mapping.get('conversion') in ('strengthen_all_parameters', 'wave_all_parameters', 'surge_all_parameters', 'cost_down_standard_yen', 'move_speed_increase'):
+            if mapping.get('conversion') in ('slow_all_parameters', 'mini_surge_all_parameters', 'mini_wave_all_parameters', 'dodge_all_parameters', 'explosion_all_parameters', 'critical_unlock', 'strengthen_all_parameters', 'wave_all_parameters', 'surge_all_parameters', 'cost_down_standard_yen', 'move_speed_increase'):
                 try:
                     result['calculations'] = convert_all_parameters(item, mapping['conversion'])
                     fully_parsed = True
