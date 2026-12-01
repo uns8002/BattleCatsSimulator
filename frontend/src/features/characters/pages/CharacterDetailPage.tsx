@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useRef, useState } from 'react';
 import type { CharacterSettings } from '../model/state';
 import { useCharacterData } from '../state/CharacterProvider';
@@ -30,6 +31,9 @@ export function CharacterDetailPage({
   return (
     <div className="character-detail">
       <CharacterBreadcrumbs name={character.character_name} />
+      <Link className="button" to={`/characters/${character.character_id}/edit`}>
+        登録内容を編集
+      </Link>
       <section className="card character-basic">
         <div className="identity">
           <div className="portrait">

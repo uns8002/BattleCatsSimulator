@@ -1,0 +1,133 @@
+import json
+import pytest
+from sqlalchemy import MetaData, Table, Column, Integer, String, Text, DateTime, insert, select
+from app.extensions import db
+from app.services.character_editor import SPECS, MASTERS, get_editor, save_editor, Conflict
+
+
+@pytest.fixture
+def editor(app):
+    with app.app_context():
+        metadata = MetaData()
+        ts = {}
+        string_fields = {'character_name', 'character_short_name', 'form_name', 'form_short_name', 'description_body', 'talent_type'}
+        for name, (_, pk, fields) in SPECS.items():
+            columns = [Column(pk, Integer, primary_key=True)]
+            names = set(fields) | {'is_deleted', 'created_at', 'created_by', 'updated_at', 'updated_by'}
+            if name != 'characters':
+                names.add('is_active')
+            if name == 'forms' or name.endswith('_talents'):
+                names.add('character_id')
+            for field in sorted(names):
+                kind = Text if field == 'parameter_values' else DateTime if field.endswith('_at') else String(100) if field in string_fields or field in {'is_active', 'is_deleted', 'created_by', 'updated_by'} else Integer
+                columns.append(Column(field, kind, nullable=field not in {'character_name', 'form_name', 'ability_id', 'effect_id', 'effect_target_id', 'form_id'}))
+            ts[name] = Table(name, metadata, *columns)
+        for key, (name, label) in MASTERS.items():
+            columns = [Column(key, Integer, primary_key=True), Column('is_deleted', String(1))]
+            if label:
+                columns += [Column(label, String(100)), Column('parameter_schema', Text)]
+            else:
+                columns += [Column('max_level', Integer)] + [Column(f'lv{i}', Integer) for i in range(1, 11)]
+            ts[name] = Table(name, metadata, *columns)
+        ts['category_values'] = Table('category_values', metadata, Column('group_id', String), Column('value_id', String), Column('value_name', String), Column('is_deleted', String))
+        metadata.create_all(db.engine)
+        with db.engine.begin() as c:
+            c.execute(insert(ts['characters']), [{'character_id': 1, 'character_name': '猫', 'is_deleted': '0'}, {'character_id': 2, 'character_name': '別の猫', 'is_deleted': '0'}])
+            c.execute(insert(ts['forms']), {'form_id': 10, 'character_id': 1, 'form_name': '第3形態', 'hp': 100, 'is_active': '1', 'is_deleted': '0'})
+            c.execute(insert(ts['abilities']), {'ability_id': 5, 'ability_name': '能力', 'is_deleted': '0', 'parameter_schema': json.dumps({'rate': {'type': 'integer', 'unit': '%'}})})
+            c.execute(insert(ts['category_values']), {'group_id': '004', 'value_id': '001', 'value_name': '本能', 'is_deleted': '0'})
+        yield ts
+
+
+def payload(doc):
+    return {'version': doc['version'], 'sections': {s['key']: s['rows'] for s in doc['sections']}}
+
+
+def test_save_read_and_conflict(editor):
+    doc = get_editor(1)
+    data = payload(doc)
+    data['sections']['forms'][0]['hp'] = 200
+    saved = save_editor(1, data)
+    assert payload(saved)['sections']['forms'][0]['hp'] == 200
+    with pytest.raises(Conflict):
+        save_editor(1, data)
+
+
+def test_ownership_and_atomic_validation(editor):
+    data = payload(get_editor(1))
+    data['sections']['forms'][0]['hp'] = 300
+    data['sections']['characters'][0]['id'] = 2
+    with pytest.raises(ValueError):
+        save_editor(1, data)
+    assert payload(get_editor(1))['sections']['forms'][0]['hp'] == 100
+    data = payload(get_editor(1))
+    data['sections']['forms'][0]['hp'] = -1
+    with pytest.raises(ValueError):
+        save_editor(1, data)
+
+
+def test_ability_add_schema_and_soft_delete(editor):
+    data = payload(get_editor(1))
+    data['sections']['form_abilities'].append({'id': None, 'form_id': 10, 'ability_id': 5, 'parameter_values': {'rate': 20}})
+    saved = save_editor(1, data)
+    rows = payload(saved)['sections']['form_abilities']
+    assert rows[0]['parameter_values'] == {'rate': 20}
+    broken = payload(saved)
+    broken['sections']['form_abilities'][0]['parameter_values'] = {}
+    with pytest.raises(ValueError):
+        save_editor(1, broken)
+    data = payload(get_editor(1))
+    data['sections']['form_abilities'] = []
+    save_editor(1, data)
+    with db.engine.connect() as c:
+        assert c.execute(select(editor['form_abilities'].c.is_deleted)).scalar() == '1'
+
+
+def test_route_local_only_and_csrf(app, client, editor):
+    assert client.get('/api/characters/1/editor').status_code == 200
+    assert client.get('/api/characters/1/editor', environ_overrides={'REMOTE_ADDR': '192.0.2.1'}).status_code == 403
+    assert client.put('/api/characters/1/editor', json={}, headers={'Origin': 'https://evil.example', 'X-Character-Editor': '1'}).status_code == 403
+    assert client.put('/api/characters/1/editor', json={}).status_code == 400
+    data = payload(get_editor(1))
+    data['sections']['forms'][0]['hp'] = 250
+    assert client.put('/api/characters/1/editor', json=data, headers={'X-Character-Editor': '1'}).status_code == 200
+
+
+def test_unchanged_legacy_parameters_are_preserved(editor):
+    original = '{ "legacy": 10 }'
+    with db.engine.begin() as c:
+        c.execute(insert(editor['form_abilities']), {'form_id': 10, 'ability_id': 5,
+            'parameter_values': original, 'is_active': '1', 'is_deleted': '0'})
+    data = payload(get_editor(1))
+    data['sections']['forms'][0]['hp'] = 250
+    save_editor(1, data)
+    with db.engine.connect() as c:
+        assert c.execute(select(editor['form_abilities'].c.parameter_values)).scalar() == original
+
+
+def test_talent_requires_action_and_preserves_coefficients():
+    from app.services.character_editor import validate_parameters
+    with pytest.raises(ValueError):
+        validate_parameters(None, {}, True)
+    validate_parameters({'action': 'add', 'rate': {'base': 3.888888, 'step': 1.111111}},
+                        {'rate': {'type': 'integer'}}, True)
+    with pytest.raises(ValueError):
+        validate_parameters({'rate': True}, {'rate': {'type': 'integer'}}, False)
+
+
+def test_database_failure_rolls_back_all_changes(editor, monkeypatch):
+    from sqlalchemy import event
+    from sqlalchemy.exc import SQLAlchemyError
+    data = payload(get_editor(1))
+    data['sections']['characters'][0]['character_name'] = '変更'
+    data['sections']['forms'][0]['hp'] = 250
+    def fail_form(conn, cursor, statement, parameters, context, many):
+        if statement.startswith('UPDATE forms'):
+            raise SQLAlchemyError('simulated failure')
+    event.listen(db.engine, 'before_cursor_execute', fail_form)
+    try:
+        with pytest.raises(SQLAlchemyError):
+            save_editor(1, data)
+    finally:
+        event.remove(db.engine, 'before_cursor_execute', fail_form)
+    assert get_editor(1)['name'] == '猫'

@@ -1,0 +1,66 @@
+.character-editor {
+  display: grid;
+  gap: 1rem;
+  max-width: 1100px;
+  margin: auto;
+}
+.editor-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 1rem;
+}
+.editor-header button {
+  white-space: nowrap;
+}
+.editor-fieldset {
+  display: grid;
+  gap: 1rem;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.editor-row {
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 1rem;
+  margin: 1rem 0;
+  min-width: 0;
+}
+.editor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.character-editor label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+}
+.character-editor input,
+.character-editor select,
+.character-editor textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.65rem;
+  border: 1px solid #94a3b8;
+  border-radius: 6px;
+  font: inherit;
+  background: white;
+  color: #172033;
+}
+.editor-parameters {
+  border-top: 1px solid #cbd5e1;
+  padding: 0.5rem 0 1rem;
+}
+@media (max-width: 600px) {
+  .editor-header {
+    flex-direction: column;
+  }
+  .editor-grid {
+    grid-template-columns: 1fr;
+  }
+}

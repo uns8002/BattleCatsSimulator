@@ -1,3 +1,4 @@
+import { CharacterEditPage } from '../features/characters/pages/CharacterEditPage';
 import { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Link, useLocation, useParams } from 'react-router-dom';
 import { CharacterListProvider } from '../features/characters/state/CharacterListProvider';
@@ -59,6 +60,7 @@ export function App() {
                 path="/characters/:characterId"
                 element={<CharacterDetailRoute settings={settings} onChange={setSettings} />}
               />
+              <Route path="/characters/:characterId/edit" element={<CharacterEditPage />} />
               <Route path="/characters" element={<CharacterListPage />} />
               <Route
                 path="/"
