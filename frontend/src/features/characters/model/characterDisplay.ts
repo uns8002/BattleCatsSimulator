@@ -61,6 +61,18 @@ export function statValues(
         form.movement_speed,
         modifiers.reduce((sum, m) => sum + m.movementSpeedIncrease, 0),
       );
+  const respawnReduction = modifiers.reduce((sum, m) => sum + m.respawnReductionFrames, 0);
+  const respawn =
+    modifiers.some((m) => m.invalidParameters.includes('recover_speed_reduction_frames')) ||
+    !Number.isSafeInteger(respawnReduction)
+      ? null
+      : treasures
+        ? calculateTreasureRespawn(form.respawn_frames, treasures, 0, respawnReduction)
+        : form.respawn_frames === null
+          ? null
+          : respawnReduction === 0
+            ? form.respawn_frames
+            : Math.max(60, form.respawn_frames - respawnReduction);
   const dps = simpleDpsSupported ? calculateSimpleDps(stats.attackPower, frequency) : null;
   return [
     base.supported ? numberLabel(stats.hp) : '未対応',
@@ -72,9 +84,7 @@ export function statValues(
     numberLabel(form.knockbacks),
     timeLabel(frequency),
     timeLabel(form.attack_startup_frames),
-    timeLabel(
-      treasures ? calculateTreasureRespawn(form.respawn_frames, treasures) : form.respawn_frames,
-    ),
+    timeLabel(respawn),
     productionCost === null ? '未提供' : `${numberLabel(productionCost)}円`,
   ];
 }

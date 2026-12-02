@@ -370,6 +370,11 @@ def convert_all_parameters(item, conversion):
         if int(start) != int(end):
             raise ReviewError('爆波の発生範囲が固定値でなく、単一のexplosion_rangeに格納できない')
         triples = [(low, high, '%'), (start, start, '距離')]
+    elif conversion == 'recover_speed_frames':
+        match = re.fullmatch(r'再生産時間\s*(\d+)\s*(?:F)?\s*(?:->|→|〜|～)\s*(\d+)\s*(?:F)?\s*短縮', item.get('description') or '')
+        if not match or int(match[1]) > int(match[2]):
+            raise ReviewError('再生産短縮量をフレームとして抽出できない')
+        triples = [(match[1], match[2], 'F')]
     elif conversion == 'slow_all_parameters':
         match = re.fullmatch(r'(\d+(?:\.\d+)?)%で動きを遅くする、持続\s*(\d+(?:\.\d+)?)秒\s*->\s*(\d+(?:\.\d+)?)秒', item.get('description') or '')
         if not match:
@@ -505,7 +510,7 @@ def normalize(item, db, identity, duplicate=False, mappings=()):
                     result['warnings'] = [w for w in result['warnings'] if w != 'stepが小数（丸めなし）']
                 except (ReviewError, ValueError, TypeError) as exc:
                     reasons.append(str(exc) if isinstance(exc, ReviewError) else '停止パラメータ変換不可')
-            if mapping.get('conversion') in ('slow_all_parameters', 'mini_surge_all_parameters', 'mini_wave_all_parameters', 'dodge_all_parameters', 'explosion_all_parameters', 'critical_unlock', 'strengthen_all_parameters', 'wave_all_parameters', 'surge_all_parameters', 'cost_down_standard_yen', 'move_speed_increase'):
+            if mapping.get('conversion') in ('recover_speed_frames', 'slow_all_parameters', 'mini_surge_all_parameters', 'mini_wave_all_parameters', 'dodge_all_parameters', 'explosion_all_parameters', 'critical_unlock', 'strengthen_all_parameters', 'wave_all_parameters', 'surge_all_parameters', 'cost_down_standard_yen', 'move_speed_increase'):
                 try:
                     result['calculations'] = convert_all_parameters(item, mapping['conversion'])
                     fully_parsed = True

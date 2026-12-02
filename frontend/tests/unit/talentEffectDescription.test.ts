@@ -50,6 +50,39 @@ describe('本能の効果説明', () => {
       talentEffectDescription(talent({ wave_damage_reduction_percent: { base: 0, step: 5 } }), 10),
     ).toBe('ダメージ軽減率 50%');
   });
+  it.each(['toxic', 'surge'])('%s耐性は本能レベルと編集した係数を表示に反映する', (kind) => {
+    const entry = talent({ [`${kind}_damage_reduction_percent`]: { base: 0, step: 5 } });
+    expect(talentEffectDescription(entry, 0)).toBe('軽減率 0%');
+    expect(talentEffectDescription(entry, 1)).toBe('軽減率 5%');
+    expect(talentEffectDescription(entry, 10)).toBe('軽減率 50%');
+    expect(talentEffectDescription(entry, 99)).toBe('軽減率 50%');
+    entry.parameter_values = { [`${kind}_damage_reduction_percent`]: { base: 10, step: 6 } };
+    expect(talentEffectDescription(entry, 10)).toBe('軽減率 70%');
+    entry.parameter_values = { [`${kind}_damage_reduction_percent`]: { base: 101, step: 0 } };
+    expect(talentEffectDescription(entry, 10)).toBe('');
+  });
+  it('クリティカル強化だけ発動確率にプラスを付ける', () => {
+    const critical = {
+      ...talent({ action: 'enhance', activation_rate_percent: { base: 0, step: 1 } }),
+      ability_name: 'クリティカル',
+    };
+    expect(talentEffectDescription(critical, 10)).toBe('発動確率 +10%');
+    expect(talentEffectDescription(critical, 0)).toBe('発動確率 +0%');
+    expect(
+      talentEffectDescription(
+        {
+          ...critical,
+          parameter_values: {
+            action: 'add',
+            activation_rate_percent: { base: 2, step: 0 },
+          },
+        },
+        1,
+      ),
+    ).toBe('発動確率 2%');
+    const wave = { ...critical, ability_name: '波動' };
+    expect(talentEffectDescription(wave, 10)).toBe('発動確率 10%');
+  });
   it('欠損・不正な値から効果を作らない', () => {
     const cases: TalentDto['parameter_values'][] = [
       null,

@@ -131,3 +131,21 @@ def test_database_failure_rolls_back_all_changes(editor, monkeypatch):
     finally:
         event.remove(db.engine, 'before_cursor_execute', fail_form)
     assert get_editor(1)['name'] == '猫'
+
+
+@pytest.mark.parametrize('kind, name', [('toxic', '毒撃'), ('surge', '烈波')])
+def test_resistance_schema_and_parameter_update(editor, kind, name):
+    key = f'{kind}_damage_reduction_percent'
+    schema = {key: {'name': f'{name}ダメージ軽減率', 'type': 'integer', 'unit': '%'}}
+    with db.engine.begin() as c:
+        c.execute(insert(editor['abilities']), {'ability_id': 48, 'ability_name': f'{name}ダメージ耐性',
+            'parameter_schema': json.dumps(schema), 'is_deleted': '0'})
+        c.execute(insert(editor['form_ability_talents']), {'character_id': 1, 'ability_id': 48,
+            'talent_type': '001', 'parameter_values': json.dumps({'action': 'add',
+                key: {'base': 0, 'step': 5}}), 'is_active': '1', 'is_deleted': '0'})
+    doc = get_editor(1)
+    assert next(o for o in doc['options']['ability_id'] if o['value'] == 48)['schema'] == schema
+    data = payload(doc)
+    data['sections']['form_ability_talents'][0]['parameter_values'][key] = {'base': 10, 'step': 6}
+    saved = save_editor(1, data)
+    assert payload(saved)['sections']['form_ability_talents'][0]['parameter_values'][key] == {'base': 10, 'step': 6}

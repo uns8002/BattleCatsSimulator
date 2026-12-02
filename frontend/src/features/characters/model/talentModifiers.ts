@@ -14,6 +14,7 @@ export function parseTalentModifiers(talent: TalentDto, selectedLevel: number) {
   let attackFrequencyReductionFrames = 0;
   let productionCostReduction = 0;
   let movementSpeedIncrease = 0;
+  let respawnReductionFrames = 0;
   const unsupportedParameters: string[] = [];
   const invalidParameters: string[] = [];
   const level = Math.min(
@@ -27,6 +28,7 @@ export function parseTalentModifiers(talent: TalentDto, selectedLevel: number) {
       attackFrequencyReductionFrames,
       productionCostReduction,
       movementSpeedIncrease,
+      respawnReductionFrames,
       unsupportedParameters,
       invalidParameters,
     };
@@ -34,6 +36,7 @@ export function parseTalentModifiers(talent: TalentDto, selectedLevel: number) {
   for (const [key, value] of Object.entries(parameters)) {
     if (key === 'action') continue; // 解放情報のみでは補正しない。
     if (
+      key !== 'recover_speed_reduction_frames' &&
       key !== 'move_speed_increase' &&
       key !== 'cost_down' &&
       key !== 'attack_frequency_reduction_frames' &&
@@ -60,7 +63,10 @@ export function parseTalentModifiers(talent: TalentDto, selectedLevel: number) {
       continue;
     }
     // Lv0は未解放。baseが0以外でも補正を適用しない。
-    if (key === 'move_speed_increase') {
+    if (key === 'recover_speed_reduction_frames') {
+      if (!Number.isSafeInteger(rate) || rate < 0) invalidParameters.push(key);
+      else if (level > 0) respawnReductionFrames += rate;
+    } else if (key === 'move_speed_increase') {
       if (!Number.isSafeInteger(rate) || rate < 0) invalidParameters.push(key);
       else if (level > 0) movementSpeedIncrease += rate;
     } else if (key === 'cost_down') {
@@ -76,6 +82,7 @@ export function parseTalentModifiers(talent: TalentDto, selectedLevel: number) {
     attackFrequencyReductionFrames,
     productionCostReduction,
     movementSpeedIncrease,
+    respawnReductionFrames,
     unsupportedParameters,
     invalidParameters,
   };

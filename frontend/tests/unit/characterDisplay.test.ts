@@ -435,3 +435,54 @@ describe('本能の移動速度上昇', () => {
     }
   });
 });
+
+describe('本能の生産スピードアップ', () => {
+  const entry: TalentDisplay = {
+    key: 'respawn',
+    name: '生産スピードアップ',
+    category: '能力',
+    dto: {
+      ...fixture.talents!.abilities![0],
+      max_level: 10,
+      parameter_values: { action: 'add', recover_speed_reduction_frames: { base: 0, step: 20 } },
+    },
+  };
+  const form = { ...fixture.forms[0], form_number: 3, respawn_frames: 600 };
+  it('各本能Lvの短縮Fを適用し、元データを維持する', () => {
+    expect(statValues(form, 1, true, { respawn: 0 }, [entry])[9]).toBe('600F (20.00秒)');
+    expect(statValues(form, 1, true, { respawn: 1 }, [entry])[9]).toBe('580F (19.33秒)');
+    expect(statValues(form, 1, true, { respawn: 10 }, [entry])[9]).toBe('400F (13.33秒)');
+    expect(statValues(form, 1, true, { respawn: 99 }, [entry])[9]).toBe('400F (13.33秒)');
+    expect(form.respawn_frames).toBe(600);
+  });
+  it('形態制御を維持し、お宝・研究力と合算して60Fを下限とする', () => {
+    const levels = Object.freeze({ respawn: 10 });
+    const treasure = normalizeTreasureSettings(null);
+    for (const form_number of [3, 1, 2, 3, 4]) {
+      expect(statValues({ ...form, form_number }, 1, true, levels, [entry], treasure)[9]).toBe(
+        form_number >= 3 ? '130F (4.33秒)' : '330F (11.00秒)',
+      );
+    }
+    expect(
+      statValues({ ...form, respawn_frames: 300 }, 1, true, levels, [entry], treasure)[9],
+    ).toBe('60F (2.00秒)');
+    expect(statValues({ ...form, respawn_frames: 100 }, 1, true, levels, [entry])[9]).toBe(
+      '60F (2.00秒)',
+    );
+  });
+  it('欠損・不正な短縮値を適用しない', () => {
+    expect(
+      statValues({ ...form, respawn_frames: null }, 1, true, { respawn: 10 }, [entry])[9],
+    ).toBe('未提供');
+    for (const step of [-1, 0.05, Infinity]) {
+      const invalid = {
+        ...entry,
+        dto: {
+          ...entry.dto,
+          parameter_values: { recover_speed_reduction_frames: { base: 0, step } },
+        },
+      };
+      expect(statValues(form, 1, true, { respawn: 10 }, [invalid])[9]).toBe('未提供');
+    }
+  });
+});

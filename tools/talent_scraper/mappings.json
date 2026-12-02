@@ -509,5 +509,47 @@
     "action": "add",
     "attack_order": null,
     "provisional": true
+  },
+  {
+    "source_name": "毒撃ダメージ無効",
+    "master_table": "abilities",
+    "master_code": "immune_to_toxic",
+    "parameter_keys": [],
+    "action": "add",
+    "attack_order": null,
+    "provisional": true
+  },
+  {
+    "source_name": "打たれ強い",
+    "master_table": "effects",
+    "master_code": "resistant",
+    "parameter_keys": [],
+    "action": "add",
+    "attack_order": null,
+    "provisional": true
+  },
+  {
+    "source_name": "超賢者特効",
+    "master_table": "abilities",
+    "master_code": "sage_slayer",
+    "parameter_keys": [],
+    "action": "add",
+    "attack_order": null,
+    "provisional": true,
+    "non_parameter_phrases": [
+      "「超賢者特効」を獲得（超賢者の妨害効果を70%軽減、超賢者の妨害耐性を無視、攻撃ダメージ x1.2、受けるダメージ x0.5）"
+    ]
+  },
+  {
+    "source_name": "再生産短縮",
+    "master_table": "abilities",
+    "master_code": "recover_speed_up",
+    "parameter_keys": [
+      "recover_speed_reduction_frames"
+    ],
+    "action": "add",
+    "attack_order": null,
+    "provisional": true,
+    "conversion": "recover_speed_frames"
   }
 ]

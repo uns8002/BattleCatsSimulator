@@ -10,6 +10,8 @@ const labels: Record<string, (value: number) => string> = {
   weaken_duration_reduction_percent: (value) => `短縮率 ${value}%`,
   curse_duration_reduction_percent: (value) => `短縮率 ${value}%`,
   knockback_distance_reduction_percent: (value) => `距離短縮率 ${value}%`,
+  surge_damage_reduction_percent: (value) => `軽減率 ${value}%`,
+  toxic_damage_reduction_percent: (value) => `軽減率 ${value}%`,
   wave_damage_reduction_percent: (value) => `ダメージ軽減率 ${value}%`,
 };
 
@@ -43,7 +45,13 @@ export function talentEffectDescription(talent: TalentDto, selectedLevel: number
     // Lv0でも発動条件・波動Lvは表示し、未解放の効果量は0にする。
     const displayed =
       level === 0 && key !== 'strengthen_trigger_hp_percent' && key !== 'wave_level' ? 0 : rounded;
-    descriptions.push(label(Number(displayed.toFixed(6))));
+    const valueToDisplay = Number(displayed.toFixed(6));
+    const criticalEnhancement =
+      key === 'activation_rate_percent' &&
+      parameters.action === 'enhance' &&
+      'ability_name' in talent &&
+      talent.ability_name === 'クリティカル';
+    descriptions.push(criticalEnhancement ? `発動確率 +${valueToDisplay}%` : label(valueToDisplay));
   }
   return descriptions.join(' ');
 }

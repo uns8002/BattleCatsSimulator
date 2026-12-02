@@ -71,10 +71,13 @@ function TalentCard({
           !parsed.invalidParameters.includes(key);
         const corrections = [
           talentEffectDescription(t, p.level),
-          parsed.movementSpeedIncrease !== 0 ? `移動速度 +${parsed.movementSpeedIncrease}` : '',
-          hasValidParameter('cost_down')
-            ? `生産コスト −${parsed.productionCostReduction}円`
+          hasValidParameter('recover_speed_reduction_frames')
+            ? `再生産時間 −${parsed.respawnReductionFrames}F`
             : '',
+          hasValidParameter('move_speed_increase')
+            ? `移動速度 +${parsed.movementSpeedIncrease}`
+            : '',
+          hasValidParameter('cost_down') ? `生産コスト −${parsed.productionCostReduction}円` : '',
           hasValidParameter('attack_frequency_reduction_frames')
             ? `攻撃頻度 −${parsed.attackFrequencyReductionFrames}F`
             : '',

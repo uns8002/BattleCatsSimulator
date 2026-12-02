@@ -176,6 +176,16 @@ class CoreTests(unittest.TestCase):
         for description in ['101%で動きを遅くする、持続 0.1秒 -> 1秒', item['description'] + ' 5%']:
             self.assertIsNone(s.normalize(dict(item, description=description), db, identity, mappings=mappings)['sql'])
 
+    def test_recover_speed_frames(self):
+        for description in ['再生産時間 20 -> 200 短縮', '再生産時間 20F -> 200F 短縮']:
+            item = {'description': description, 'min_level': 1, 'max_level': 10}
+            value = s.convert_all_parameters(item, 'recover_speed_frames')[0]
+            self.assertEqual((value['base'], value['step'], value['unit']), (0, 20, 'F'))
+            self.assertEqual(value['levels'], {str(i): 20*i for i in range(1, 11)})
+        for description in ['再生産時間 20秒 -> 200秒 短縮', '再生産時間 200 -> 20 短縮', '再生産時間 20 -> 200 短縮 10%']:
+            with self.assertRaises(s.ReviewError):
+                s.convert_all_parameters(dict(item, description=description), 'recover_speed_frames')
+
     def test_cost_down_standard_yen(self):
         for low, high, step in [(10, 100, 15), (20, 200, 30)]:
             item = {'description': f'生産コスト {low} -> {high} 減少', 'min_level': 1, 'max_level': 10}
