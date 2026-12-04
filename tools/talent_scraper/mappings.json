@@ -551,5 +551,46 @@
     "attack_order": null,
     "provisional": true,
     "conversion": "recover_speed_frames"
+  },
+  {
+    "source_name": "ふっとばす",
+    "master_table": "effects",
+    "master_code": "knockback",
+    "parameter_keys": [
+      "activation_rate_percent"
+    ],
+    "action": "add",
+    "attack_order": null,
+    "provisional": true
+  },
+  {
+    "source_name": "超ダメージ",
+    "master_table": "effects",
+    "master_code": "massive_damage",
+    "parameter_keys": [],
+    "action": "add",
+    "attack_order": null,
+    "provisional": true
+  },
+  {
+    "source_name": "追加対象: 黒い敵",
+    "master_table": "effect_targets",
+    "master_code": "black",
+    "parameter_keys": [],
+    "provisional": true
+  },
+  {
+    "source_name": "攻撃力ダウン",
+    "master_table": "effects",
+    "master_code": "weaken",
+    "parameter_keys": [
+      "activation_rate_percent",
+      "weaken_duration_frames",
+      "weaken_attack_reduction_percent"
+    ],
+    "action": "add",
+    "attack_order": null,
+    "provisional": true,
+    "conversion": "weaken_all_parameters"
   }
 ]

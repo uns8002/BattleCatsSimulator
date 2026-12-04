@@ -1,7 +1,13 @@
-import type { TalentDto } from '../api/characterDto';
+import type { CharacterFormDto, TalentDto } from '../api/characterDto';
+import { talentEffectValues } from './talentEffectValues';
 
 const labels: Record<string, (value: number) => string> = {
   activation_rate_percent: (value) => `発動確率 ${value}%`,
+  dodge_duration_frames: (value) => `持続時間 ${value}F`,
+  freeze_duration_frames: (value) => `効果時間 ${value}F`,
+  slow_duration_frames: (value) => `効果時間 ${value}F`,
+  weaken_duration_frames: (value) => `効果時間 ${value}F`,
+  weaken_attack_reduction_percent: (value) => `低下率 ${value}%`,
   wave_level: (value) => `波動Lv${value}`,
   strengthen_trigger_hp_percent: (value) => `体力 ${value}%`,
   strengthen_attack_percent: (value) => `攻撃力+${value}%`,
@@ -16,7 +22,34 @@ const labels: Record<string, (value: number) => string> = {
 };
 
 // 効果説明専用。条件付き能力を通常ステータスの補正に加算しない。
-export function talentEffectDescription(talent: TalentDto, selectedLevel: number): string {
+export function talentEffectDescription(
+  talent: TalentDto,
+  selectedLevel: number,
+  form?: CharacterFormDto,
+): string {
+  if (
+    form &&
+    talent.parameter_values &&
+    typeof talent.parameter_values === 'object' &&
+    !Array.isArray(talent.parameter_values) &&
+    talent.parameter_values.action === 'enhance'
+  ) {
+    const values = talentEffectValues(talent, selectedLevel, form);
+    if (!values) return '元の効果・能力の値を特定できません';
+    return talentEffectDescription(
+      {
+        ...talent,
+        max_level: 1,
+        parameter_values: {
+          action: 'add',
+          ...Object.fromEntries(
+            Object.entries(values).map(([key, value]) => [key, { base: value, step: 0 }]),
+          ),
+        },
+      },
+      1,
+    );
+  }
   const parameters = talent.parameter_values;
   if (!parameters || typeof parameters !== 'object' || Array.isArray(parameters)) return '';
   const level = Math.min(
@@ -38,7 +71,13 @@ export function talentEffectDescription(talent: TalentDto, selectedLevel: number
     )
       return '';
     const rate = value.base + value.step * level;
-    if (!Number.isFinite(rate) || rate < 0 || (key !== 'strengthen_attack_percent' && rate > 100))
+    const isFrames = key.endsWith('_frames');
+    if (
+      !Number.isFinite(rate) ||
+      rate < 0 ||
+      (isFrames && !Number.isSafeInteger(rate)) ||
+      (!isFrames && key !== 'strengthen_attack_percent' && rate > 100)
+    )
       return '';
     // 発動確率はレベルごとの計算結果を四捨五入する（base/stepは丸めない）。
     const rounded = key === 'activation_rate_percent' ? Math.round(rate) : rate;

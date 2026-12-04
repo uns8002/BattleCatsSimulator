@@ -6,6 +6,41 @@ import scrape_talents as s
 
 
 class CoreTests(unittest.TestCase):
+    def test_weaken_all_parameters(self):
+        item = {'description': '40%で攻撃力ダウン、持続 1.3秒 -> 4秒、敵の攻撃力を50%まで低下',
+                'min_level': 1, 'max_level': 10}
+        values = s.convert_all_parameters(item, 'weaken_all_parameters')
+        self.assertEqual([(v['base'], v['step']) for v in values], [(40, 0), (30, 9), (50, 0)])
+        self.assertEqual(values[1]['levels']['1'], 39)
+        self.assertEqual(values[1]['levels']['10'], 120)
+        altered = dict(item, description=item['description'].replace('50%まで', '70%まで'))
+        self.assertEqual(s.convert_all_parameters(altered, 'weaken_all_parameters')[2]['base'], 30)
+        for description in [item['description'].replace('40%', '101%'),
+                            item['description'].replace('1.3秒', '5秒'),
+                            item['description'] + ' 追加10%', '40%で攻撃力ダウン']:
+            with self.assertRaises(s.ReviewError):
+                s.convert_all_parameters(dict(item, description=description), 'weaken_all_parameters')
+
+    def test_massive_damage_unlock(self):
+        item, db, identity, _ = self.fixture()
+        item.update(name='超ダメージ', description='「超ダメージ」を獲得', max_level=1,
+                    np_costs=[75], np_total=75, parameters=[])
+        db['effects'] = {'rows': [{'effect_id': 8, 'effect_name': '超ダメージ',
+                                 'effect_code': 'massive_damage', 'parameter_schema': '{}'}]}
+        db['np']['rows'] = [{'np_id': 7, 'max_level': 1, 'lv1': 75}]
+        db['form_effect_talents'] = copy.deepcopy(db['form_ability_talents'])
+        for column in db['form_effect_talents']['columns']:
+            if column['Field'] == 'ability_id':
+                column['Field'] = 'effect_id'
+        mappings = json.loads((s.Path(__file__).parent / 'mappings.json').read_text())
+        result = s.normalize(item, db, identity, mappings=mappings, actor='batch2')
+        self.assertEqual(result['parameter_values'], {'action': 'add'})
+        self.assertEqual(result['registration']['effect_id'], 8)
+        self.assertEqual(result['registration']['np_id'], 7)
+        self.assertIn('INSERT INTO `form_effect_talents`', result['sql'])
+        db['form_effect_talents']['rows'] = [result['registration']]
+        self.assertIsNone(s.normalize(item, db, identity, mappings=mappings)['sql'])
+
     def test_frequency_provisional_formula(self):
         self.assertEqual(s.frequency_reduction(279, 80, 30), (60, 219))
         self.assertEqual(s.frequency_reduction(279, 80, 0), (0, 279))
@@ -113,6 +148,24 @@ class CoreTests(unittest.TestCase):
             failed = s.normalize(dict(item, description=description), db, identity, mappings=mappings)
             self.assertIsNone(failed['sql'])
             self.assertEqual(failed['status'], '未解決')
+
+    def test_dodge_duration_increase(self):
+        item, db, identity, mappings = self.fixture()
+        item['description'] = '40%で攻撃無効を発動、持続 0.4秒 -> 1秒'
+        mappings[0].update(conversion='dodge_all_parameters', parameter_keys=['activation_rate_percent', 'dodge_duration_frames'])
+        db['abilities']['rows'][0]['parameter_schema'] = json.dumps({
+            'activation_rate_percent': {'type': 'integer', 'unit': '%'},
+            'dodge_duration_frames': {'type': 'integer', 'unit': 'F'}})
+        result = s.normalize(item, db, identity, mappings=mappings)
+        self.assertEqual(result['parameter_values'], {'action': 'add',
+            'activation_rate_percent': {'base': 40, 'step': 0},
+            'dodge_duration_frames': {'base': 10, 'step': 2}})
+        self.assertIsNotNone(result['sql'])
+        for description in ['101%で攻撃無効を発動、持続 0.4秒 -> 1秒',
+                            '40%で攻撃無効を発動、持続 1秒 -> 0.4秒',
+                            '40%で攻撃無効を発動、持続 0.41秒 -> 1秒',
+                            '40%で攻撃無効を発動、持続 0.5秒 -> 1秒', item['description'] + ' 10%']:
+            self.assertIsNone(s.normalize(dict(item, description=description), db, identity, mappings=mappings)['sql'])
 
     def test_dodge_all_parameters(self):
         item = {'description': '3 -> 30%で攻撃無効を発動、持続 2秒', 'min_level': 1, 'max_level': 10}

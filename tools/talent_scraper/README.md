@@ -99,3 +99,23 @@ DBには既存キー `attack_frequency_reduction_frames` の短縮量Fを格納�
 ## 生産コスト減少の換算
 
 全キャラクター共通で、取得元の日本編1章の減少額を1.5倍して標準の円単位に換算します（ユーザー指定）。元の生産コスト自体は変更しません。減少量は正の値でcost_downに格納し、ねこジュラの掲載10〜100は15〜150円減少、base=0 / step=15になります。原文と換算倍率は出力に保持し、再実行時も原文から換算するため二重に乗算しません。整数schemaに適合しない値は丸めず未解決とします。
+
+## 一括取得・登録（batch2）
+
+ユーザーから一括DB登録を明示的に依頼された場合は、独立した `batch_talents.py` を使います。単体CLIは引き続きSQLの生成のみです。
+
+```sh
+.venv/bin/python batch_talents.py --start 0 --end 875 --output-dir output/batch2_0_875 --execute
+```
+
+`--execute` を指定したときだけINSERTを実行します。created_by・updated_byはbatch2固定。UPDATE・DELETEは行いません。既存マッピングの確認警告は保持し、未解決・不一致・キャラクター照合失敗は登録しません。既存行はキャラクター単位で再照合し、NOT EXISTSでも重複を防ぎます。キャラクターごとのトランザクション、親行ロックと一括実行ロックを使用します。HTTP401/403/429、DBエラーは停止します。
+
+robots/aboutを保存し、ページは2秒以上の間隔で逐次取得します。`progress.json` に処理結果を保存し、同じ出力先で再実行すると完了済みページをスキップします。SQL実行前の `registration_attempt.json`、登録後の行IDを残します。中断位置の処理はDB再照合後に再開します。
+
+- `overview_excel.txt`: 全ページの件数・状態（UTF-8 BOM、タブ区切り）
+- `issues_excel.txt`: ページ取得・照合・変換・既存不一致の追跡用一覧
+- `batch2_all_insert.sql`: 各ページで生成したbatch2 INSERTの集約
+- `catid_N/`: 取得HTML、元データ、変換結果、Excel確認用、SQL、登録記録
+- `batch_summary.json`: 完了時の集計
+
+監査列の指定だけを変えたい単体処理には `scrape_talents.py --actor batch2` が使えます。

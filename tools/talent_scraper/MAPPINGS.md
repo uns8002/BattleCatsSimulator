@@ -188,3 +188,23 @@
 
 再生産短縮はabilities.recover_speed_upのrecover_speed_reduction_frames（integer、F）に仮マッピングします。ユーザー指定により、掲載の単位省略値もフレームとして扱います。20〜200Fをbase=0 / step=20として格納し、秒換算は行いません。
 超生命体特効、移動速度1〜10、基本体力・基本攻撃力2〜20%は既存処理で対応します。実DB接続に失敗した場合は保存済みマスタによる検証を参考扱いとし、現在の登録状況は未確認とします。
+
+## catid=11（Mr.）で追加した対応
+
+ふっとばすはeffects.knockbackに仮マッピングします。全パラメータはactivation_rate_percent（integer、%）で、3〜30%をbase=0 / step=3、action=addとして出力します。他の4件は既存処理で対応し、登録済みならINSERTを省略します。
+
+## catid=12（猫縛り）で追加した対応
+
+攻撃無効の固定発動率・持続時間強化形式を追加します。「40%で攻撃無効を発動、持続0.4〜1秒」はactivation_rate_percent=base40 / step0、dodge_duration_frames=base10 / step2（Lv1=12F、Lv10=30F）です。従来の発動率強化・時間固定形式も維持します。秒からFへ30倍し、整数にならない値は丸めず未解決にします。
+
+## catid=14（ネコの箱詰め）で追加した対応
+
+超ダメージをeffects.massive_damageへ仮マッピングします。parameter_schemaは空のため、parameter_valuesはaction=addのみです。Lv1で解放、NP75。攻撃力低下無効、動きを遅くする耐性16〜70%、基本体力・基本攻撃力8〜80%は既存処理で対応し、登録済みならINSERTを省略します。
+
+## catid=18（ネコ忍者）で追加した対応
+
+追加対象: 黒い敵をeffect_targets.blackへ仮マッピングします。Lv1解放・NP75でform_effect_target_talentsに出力します。攻撃無効は既存の固定発動率・持続時間強化形式で、発動率20%（base20 / step0）、持続24〜60F（base20 / step4）です。移動速度1〜10、基本体力・基本攻撃力8〜80%は既存処理で対応し、登録済みならINSERTを省略します。
+
+## catid=19（ネコゾンビ）で追加した対応
+
+攻撃力ダウンをeffects.weakenへ仮マッピングします。発動率40%はbase40 / step0、持続1.3〜4秒は39〜120F（base30 / step9）、敵の攻撃力を50%まで低下は低下率50%（base50 / step0）です。「X%まで低下」は100−Xをweaken_attack_reduction_percentに格納します。3項目すべて必須とし、不明な値は補完せず、整数Fにならない値も丸めません。他4件は既存処理で対応します。

@@ -149,3 +149,28 @@ def test_resistance_schema_and_parameter_update(editor, kind, name):
     data['sections']['form_ability_talents'][0]['parameter_values'][key] = {'base': 10, 'step': 6}
     saved = save_editor(1, data)
     assert payload(saved)['sections']['form_ability_talents'][0]['parameter_values'][key] == {'base': 10, 'step': 6}
+
+
+@pytest.mark.parametrize('kind', ['slow', 'weaken'])
+def test_effect_talent_schema_add_and_update(editor, kind):
+    schema = {
+        'activation_rate_percent': {'name': '発動確率', 'type': 'integer', 'unit': '%'},
+        f'{kind}_duration_frames': {'name': '効果時間', 'type': 'integer', 'unit': 'F'},
+    }
+    if kind == 'weaken':
+        schema['weaken_attack_reduction_percent'] = {'name': '低下率', 'type': 'integer', 'unit': '%'}
+    with db.engine.begin() as c:
+        c.execute(insert(editor['effects']), {'effect_id': 1, 'effect_name': kind,
+            'parameter_schema': json.dumps(schema), 'is_deleted': '0'})
+    doc = get_editor(1)
+    assert next(o for o in doc['options']['effect_id'] if o['value'] == 1)['schema'] == schema
+    data = payload(doc)
+    assert data['sections']['form_effect_talents'] == []
+    values = {'action': 'enhance', **{key: {'base': 0, 'step': 1} for key in schema}}
+    data['sections']['form_effect_talents'].append({'id': None, 'effect_id': 1,
+        'talent_type': '001', 'np_id': None, 'attack_order': None, 'parameter_values': values})
+    saved = save_editor(1, data)
+    data = payload(saved)
+    data['sections']['form_effect_talents'][0]['parameter_values'][f'{kind}_duration_frames'] = {'base': 30, 'step': 9}
+    updated = save_editor(1, data)
+    assert payload(updated)['sections']['form_effect_talents'][0]['parameter_values'][f'{kind}_duration_frames'] == {'base': 30, 'step': 9}

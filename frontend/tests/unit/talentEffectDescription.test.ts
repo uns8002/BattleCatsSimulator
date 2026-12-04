@@ -11,6 +11,42 @@ const talent = (parameter_values: TalentDto['parameter_values']): TalentDto => (
 });
 
 describe('本能の効果説明', () => {
+  it('攻撃力ダウンの効果時間と低下率を選択レベルに応じて表示する', () => {
+    const weaken = talent({
+      activation_rate_percent: { base: 40, step: 0 },
+      weaken_duration_frames: { base: 30, step: 9 },
+      weaken_attack_reduction_percent: { base: 50, step: 0 },
+    });
+    expect(talentEffectDescription(weaken, 0)).toBe('発動確率 0% 効果時間 0F 低下率 0%');
+    expect(talentEffectDescription(weaken, 1)).toBe('発動確率 40% 効果時間 39F 低下率 50%');
+    expect(talentEffectDescription(weaken, 10)).toBe('発動確率 40% 効果時間 120F 低下率 50%');
+    expect(talentEffectDescription(weaken, 99)).toBe(talentEffectDescription(weaken, 10));
+    weaken.parameter_values = { weaken_attack_reduction_percent: { base: 20, step: 3 } };
+    expect(talentEffectDescription(weaken, 10)).toBe('低下率 50%');
+    weaken.parameter_values = { weaken_attack_reduction_percent: { base: 101, step: 0 } };
+    expect(talentEffectDescription(weaken, 10)).toBe('');
+  });
+  it('攻撃無効の持続時間を選択レベルに応じてフレーム表示する', () => {
+    const dodge = talent({
+      activation_rate_percent: { base: 40, step: 0 },
+      dodge_duration_frames: { base: 10, step: 2 },
+    });
+    expect(talentEffectDescription(dodge, 0)).toBe('発動確率 0% 持続時間 0F');
+    expect(talentEffectDescription(dodge, 1)).toBe('発動確率 40% 持続時間 12F');
+    expect(talentEffectDescription(dodge, 10)).toBe('発動確率 40% 持続時間 30F');
+    expect(talentEffectDescription(dodge, 99)).toBe('発動確率 40% 持続時間 30F');
+  });
+  it.each(['dodge', 'freeze', 'slow', 'weaken'])('%sの時間は100Fを超えても表示する', (kind) => {
+    const entry = talent({ [`${kind}_duration_frames`]: { base: 0, step: 15 } });
+    const label = kind === 'dodge' ? '持続時間' : '効果時間';
+    expect(talentEffectDescription(entry, 10)).toBe(`${label} 150F`);
+    expect(talentEffectDescription(entry, 0)).toBe(`${label} 0F`);
+    for (const base of [-1, 1.5, Number.POSITIVE_INFINITY]) {
+      expect(
+        talentEffectDescription(talent({ [`${kind}_duration_frames`]: { base, step: 0 } }), 1),
+      ).toBe('');
+    }
+  });
   it('発動確率は各レベルの計算後に四捨五入する', () => {
     const wave = talent({
       activation_rate_percent: { base: 35 / 9, step: 10 / 9 },

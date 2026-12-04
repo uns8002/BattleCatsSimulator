@@ -23,6 +23,7 @@ export function CharacterTalents({
         <TalentCard
           key={kind}
           kind={kind}
+          form={form}
           applicable={canApplyTalents(form)}
           entries={entries.filter((entry) => entry.dto.talent_type_name === kind)}
           settings={settings}
@@ -35,12 +36,14 @@ export function CharacterTalents({
 
 function TalentCard({
   kind,
+  form,
   applicable,
   entries,
   settings,
   onChange,
 }: {
   kind: '本能' | '超本能';
+  form: CharacterFormDto;
   applicable: boolean;
   entries: TalentDisplay[];
   settings: CharacterSettings;
@@ -70,7 +73,7 @@ function TalentCard({
           Object.hasOwn(t.parameter_values, key) &&
           !parsed.invalidParameters.includes(key);
         const corrections = [
-          talentEffectDescription(t, p.level),
+          talentEffectDescription(t, p.level, form),
           hasValidParameter('recover_speed_reduction_frames')
             ? `再生産時間 −${parsed.respawnReductionFrames}F`
             : '',

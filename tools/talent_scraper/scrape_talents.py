@@ -375,6 +375,14 @@ def convert_all_parameters(item, conversion):
         if not match or int(match[1]) > int(match[2]):
             raise ReviewError('再生産短縮量をフレームとして抽出できない')
         triples = [(match[1], match[2], 'F')]
+    elif conversion == 'weaken_all_parameters':
+        match = re.fullmatch(r'(\d+(?:\.\d+)?)%で攻撃力ダウン、持続\s*(\d+(?:\.\d+)?)秒\s*->\s*(\d+(?:\.\d+)?)秒、敵の攻撃力を(\d+(?:\.\d+)?)%まで低下', item.get('description') or '')
+        if not match:
+            raise ReviewError('攻撃力ダウンの発動率・効果時間・低下率を抽出できない')
+        rate, low, high, remaining = map(Fraction, match.groups())
+        if not 0 <= rate <= 100 or not 0 < low <= high or not 0 <= remaining <= 100:
+            raise ReviewError('攻撃力ダウンの発動率・効果時間・低下率の範囲不正')
+        triples = [(rate, rate, '%'), (low * 30, high * 30, 'F'), (100 - remaining, 100 - remaining, '%')]
     elif conversion == 'slow_all_parameters':
         match = re.fullmatch(r'(\d+(?:\.\d+)?)%で動きを遅くする、持続\s*(\d+(?:\.\d+)?)秒\s*->\s*(\d+(?:\.\d+)?)秒', item.get('description') or '')
         if not match:
@@ -384,14 +392,21 @@ def convert_all_parameters(item, conversion):
             raise ReviewError('鈍足の発動率または持続時間の範囲不正')
         triples = [(rate, rate, '%'), (low * 30, high * 30, 'F')]
     elif conversion == 'dodge_all_parameters':
-        match = re.fullmatch(r'(\d+(?:\.\d+)?)\s*->\s*(\d+(?:\.\d+)?)%で攻撃無効を発動、持続\s*(\d+(?:\.\d+)?)秒', item.get('description') or '')
-        if not match:
-            raise ReviewError('攻撃無効の発動率・持続時間を抽出できない')
-        low, high, seconds = match.groups()
-        frames = Fraction(seconds) * 30
-        if not 0 <= Fraction(low) <= Fraction(high) <= 100 or frames <= 0 or frames.denominator != 1:
+        description = item.get('description') or ''
+        match = re.fullmatch(r'(\d+(?:\.\d+)?)\s*->\s*(\d+(?:\.\d+)?)%で攻撃無効を発動、持続\s*(\d+(?:\.\d+)?)秒', description)
+        if match:
+            low, high, seconds = match.groups()
+            start = end = Fraction(seconds) * 30
+        else:
+            match = re.fullmatch(r'(\d+(?:\.\d+)?)%で攻撃無効を発動、持続\s*(\d+(?:\.\d+)?)秒\s*->\s*(\d+(?:\.\d+)?)秒', description)
+            if not match:
+                raise ReviewError('攻撃無効の発動率・持続時間を抽出できない')
+            rate, first, last = match.groups()
+            low = high = rate
+            start, end = Fraction(first) * 30, Fraction(last) * 30
+        if not 0 <= Fraction(low) <= Fraction(high) <= 100 or not 0 < start <= end or any(v.denominator != 1 for v in (start, end)):
             raise ReviewError('攻撃無効の発動率または持続Fが不正（丸めなし）')
-        triples = [(low, high, '%'), (frames, frames, 'F')]
+        triples = [(low, high, '%'), (start, end, 'F')]
     elif conversion == 'mini_surge_all_parameters':
         match = re.fullmatch(r'(\d+(?:\.\d+)?)\s*->\s*(\d+(?:\.\d+)?)%でLv\s*(\d+)\s*小烈波\s*を放つ、範囲\s*(\d+)\s*[~〜～]\s*(\d+)', item.get('description') or '')
         if not match:
@@ -437,7 +452,7 @@ def convert_all_parameters(item, conversion):
     return result
 
 
-def normalize(item, db, identity, duplicate=False, mappings=()):
+def normalize(item, db, identity, duplicate=False, mappings=(), actor='batch'):
     result = {'source': item, 'character_id': identity['character_id'], 'form_id': None,
               'master': None, 'table': None, 'parameter_values': None, 'calculations': [],
               'np_match': match_np(item, db), 'reasons': [], 'warnings': [],
@@ -510,7 +525,7 @@ def normalize(item, db, identity, duplicate=False, mappings=()):
                     result['warnings'] = [w for w in result['warnings'] if w != 'stepが小数（丸めなし）']
                 except (ReviewError, ValueError, TypeError) as exc:
                     reasons.append(str(exc) if isinstance(exc, ReviewError) else '停止パラメータ変換不可')
-            if mapping.get('conversion') in ('recover_speed_frames', 'slow_all_parameters', 'mini_surge_all_parameters', 'mini_wave_all_parameters', 'dodge_all_parameters', 'explosion_all_parameters', 'critical_unlock', 'strengthen_all_parameters', 'wave_all_parameters', 'surge_all_parameters', 'cost_down_standard_yen', 'move_speed_increase'):
+            if mapping.get('conversion') in ('recover_speed_frames', 'weaken_all_parameters', 'slow_all_parameters', 'mini_surge_all_parameters', 'mini_wave_all_parameters', 'dodge_all_parameters', 'explosion_all_parameters', 'critical_unlock', 'strengthen_all_parameters', 'wave_all_parameters', 'surge_all_parameters', 'cost_down_standard_yen', 'move_speed_increase'):
                 try:
                     result['calculations'] = convert_all_parameters(item, mapping['conversion'])
                     fully_parsed = True
@@ -569,7 +584,7 @@ def normalize(item, db, identity, duplicate=False, mappings=()):
                           'talent_type': types[0], 'np_id': result['np_match']['np_id'],
                           'game_version_id': None, 'revision_group_id': None,
                           'is_active': '1', 'is_deleted': '0', 'created_at': now, 'updated_at': now,
-                          'created_by': 'batch', 'updated_by': 'batch'}
+                          'created_by': actor, 'updated_by': actor}
                 if source != 'effect_targets':
                     record.update(parameter_values=values, attack_order=mapping.get('attack_order'))
                 # Live DDL contains only a surrogate PK, no natural UQ. Use a
@@ -772,7 +787,7 @@ def run(args):
     identity['catid'] = args.catid
     counts = Counter((t['kind'], t['name']) for t in raw['talents'])
     for item in raw['talents']:
-        r = normalize(item, db, identity, counts[(item['kind'], item['name'])] > 1, mappings)
+        r = normalize(item, db, identity, counts[(item['kind'], item['name'])] > 1, mappings, getattr(args, 'actor', 'batch'))
         if errors:
             r['reasons'].extend(errors)
             r['status'] = '未解決'
@@ -810,6 +825,7 @@ def main():
     parser.add_argument('--html', type=Path, help='保存HTMLを再検証（ネットワーク取得なし）')
     parser.add_argument('--db-snapshot', type=Path, help='参照済みDDL・マスタJSONを再検証')
     parser.add_argument('--mappings', type=Path, default=HERE / 'mappings.json')
+    parser.add_argument('--actor', choices=['batch', 'batch2'], default='batch')
     parser.add_argument('--interval', type=float, default=2)
     parser.add_argument('--retries', type=int, default=2)
     args = parser.parse_args()
