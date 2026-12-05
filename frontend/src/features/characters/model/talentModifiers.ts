@@ -34,7 +34,7 @@ export function parseTalentModifiers(talent: TalentDto, selectedLevel: number) {
     };
   }
   for (const [key, value] of Object.entries(parameters)) {
-    if (key === 'action') continue; // 解放情報のみでは補正しない。
+    if (key === 'action' || key === 'target_override') continue; // 解放情報のみでは補正しない。
     if (
       key !== 'recover_speed_reduction_frames' &&
       key !== 'move_speed_increase' &&

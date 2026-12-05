@@ -40,7 +40,7 @@ export function talentEffectValues(
   }
   const result: Record<string, number> = {};
   for (const key of new Set([...Object.keys(original), ...Object.keys(parameters)])) {
-    if (key === 'action') continue;
+    if (key === 'action' || key === 'target_override') continue;
     const base = enhance ? original[key] : 0;
     if (typeof base !== 'number' || !Number.isFinite(base)) return null;
     let increment = 0;

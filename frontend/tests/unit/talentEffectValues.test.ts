@@ -50,6 +50,32 @@ const form: CharacterFormDto = {
   ],
 };
 describe('形態の基礎値に本能の強化分を加算', () => {
+  it('限定対象の配列を数値係数として扱わず既存表示を維持する', () => {
+    const selected = {
+      ...form,
+      effects: [
+        {
+          ...form.effects![0],
+          parameter_values: {
+            activation_rate_percent: 40,
+            slow_duration_frames: 90,
+            target_override: [6],
+          },
+        },
+      ],
+    };
+    const enhanced = {
+      ...talent,
+      parameter_values: {
+        action: 'enhance',
+        slow_duration_frames: { base: 0, step: 5 },
+        target_override: [6],
+      },
+    };
+    expect(talentEffectDescription(enhanced, 10, selected)).toBe('発動確率 40% 効果時間 140F');
+    expect(talentEffectValues(enhanced, 10, selected)).not.toHaveProperty('target_override');
+  });
+
   it('攻撃力ダウンの時間・発動率・低下率をそれぞれ加算する', () => {
     const weakened = {
       ...talent,

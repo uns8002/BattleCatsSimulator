@@ -97,12 +97,19 @@ def get_editor(character_id):
 def validate_parameters(values, schema, talent):
     if values is None and not schema and not talent:
         return
+    # 限定対象は数値係数ではない。未設定の旧データは空配列相当。
+    if isinstance(values, dict) and 'target_override' in schema:
+        values = {**values, 'target_override': [] if values.get('target_override') is None else values['target_override']}
     if not isinstance(values, dict) or set(values) != set(schema) | ({'action'} if talent else set()):
         raise ValueError('パラメータの項目がマスタ定義と一致しません。')
     if talent and values['action'] not in ('add', 'enhance'):
         raise ValueError('本能の適用方法が不正です。')
     for key, definition in schema.items():
         value = values[key]
+        if key == 'target_override':
+            if not isinstance(value, list) or any(type(v) is not int for v in value):
+                raise ValueError('限定効果対象は整数IDの配列で指定してください。')
+            continue
         if talent:
             if not isinstance(value, dict) or set(value) != {'base', 'step'}:
                 raise ValueError('本能は基準値とレベル増分を指定してください。')
@@ -170,6 +177,13 @@ def save_editor(character_id, payload):
                     master_key = 'ability_id' if 'ability_id' in fields else 'effect_id'
                     master = next(o for o in choices[master_key] if o['value'] == row[master_key])
                     validate_parameters(values['parameter_values'], master['schema'], 'talent_type' in fields)
+                    if 'target_override' in master['schema']:
+                        parameters = values['parameter_values']
+                        targets = parameters.get('target_override') or []
+                        allowed = {option['value'] for option in choices['effect_target_id']}
+                        if any(target not in allowed for target in targets):
+                            raise ValueError('限定効果対象がマスタに存在しません。')
+                        values['parameter_values'] = {**parameters, 'target_override': list(dict.fromkeys(targets))}
                     values['parameter_values'] = encode(values['parameter_values']) if values['parameter_values'] is not None else None
                 if rid is not None and all(values[k] == old[rid][k] for k in fields):
                     continue

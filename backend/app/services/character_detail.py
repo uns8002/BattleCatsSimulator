@@ -51,6 +51,7 @@ def get_character_detail(character_id):
         if not basics:
             return None
         character = basics[0]
+        character['effect_target_master'] = fetch_rows(connection, 10, character_id)
         character['forms'] = fetch_rows(connection, 2, character_id)
         forms = {form['form_id']: form for form in character['forms']}
         for form in forms.values():

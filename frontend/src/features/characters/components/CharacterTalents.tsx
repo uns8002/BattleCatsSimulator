@@ -1,3 +1,4 @@
+import { effectDisplayName, inheritedEffectTargets } from '../model/effectDisplayName';
 import { canApplyTalents } from '../model/talentApplication';
 import type { CharacterDetailDto, CharacterFormDto } from '../api/characterDto';
 import type { CharacterSettings } from '../model/state';
@@ -16,7 +17,18 @@ export function CharacterTalents({
   settings: CharacterSettings;
   onChange: (s: CharacterSettings) => void;
 }) {
-  const entries = talentEntries(character);
+  const entries = talentEntries(character).map((entry) => ({
+    ...entry,
+    name:
+      entry.category === '効果'
+        ? effectDisplayName(
+            entry.name,
+            entry.dto.parameter_values,
+            character.effect_target_master ?? [],
+            inheritedEffectTargets(entry.dto, form),
+          )
+        : entry.name,
+  }));
   return (
     <>
       {(['本能', '超本能'] as const).map((kind) => (
@@ -97,7 +109,9 @@ function TalentCard({
             ? corrections.join(' / ')
             : parsed.unsupportedParameters.length || parsed.invalidParameters.length
               ? '補正計算は未対応'
-              : Object.keys(t.parameter_values ?? {}).some((key) => key !== 'action')
+              : Object.keys(t.parameter_values ?? {}).some(
+                    (key) => key !== 'action' && key !== 'target_override',
+                  )
                 ? '補正なし'
                 : '';
         const change = (value: number) =>

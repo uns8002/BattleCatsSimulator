@@ -2,6 +2,13 @@
 export type JsonValue =
   null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
 
+export interface EffectTargetMasterDto {
+  effect_target_id: number;
+  effect_target_code: string;
+  effect_target_name: string;
+  effect_target_short_name: string;
+}
+
 export interface EffectTargetDto {
   form_effect_target_id: number;
   effect_target_id: number;
@@ -81,6 +88,7 @@ export interface CharacterFormDto {
   abilities: AbilityDto[] | null;
 }
 export interface CharacterDetailDto {
+  effect_target_master?: EffectTargetMasterDto[];
   character_id: number;
   character_name: string;
   character_short_name: string | null;

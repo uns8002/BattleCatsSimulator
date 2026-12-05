@@ -174,3 +174,44 @@ def test_effect_talent_schema_add_and_update(editor, kind):
     data['sections']['form_effect_talents'][0]['parameter_values'][f'{kind}_duration_frames'] = {'base': 30, 'step': 9}
     updated = save_editor(1, data)
     assert payload(updated)['sections']['form_effect_talents'][0]['parameter_values'][f'{kind}_duration_frames'] == {'base': 30, 'step': 9}
+
+
+@pytest.mark.parametrize('talent', [False, True])
+def test_target_override_is_metadata_not_coefficient(talent):
+    from app.services.character_editor import validate_parameters
+    schema = {'target_override': {'type': 'array', 'items': {'type': 'integer'}}}
+    for override in ([], [6, 4], None):
+        values = {'target_override': override, **({'action': 'enhance'} if talent else {})}
+        validate_parameters(values, schema, talent)
+    validate_parameters({'action': 'enhance'} if talent else {}, schema, talent)
+    for override in ({'base': 0, 'step': 1}, [True], [1.5], 0):
+        with pytest.raises(ValueError):
+            validate_parameters({'target_override': override, **({'action': 'add'} if talent else {})}, schema, talent)
+
+
+@pytest.mark.parametrize('talent', [False, True])
+def test_edit_target_override_roundtrip(editor, talent):
+    with db.engine.begin() as c:
+        c.execute(insert(editor['effects']), {'effect_id': 1, 'effect_name': '鈍足',
+            'parameter_schema': json.dumps({'target_override': {'type': 'array', 'items': {'type': 'integer'}}}), 'is_deleted': '0'})
+        c.execute(insert(editor['effect_targets']), [
+            {'effect_target_id': 4, 'effect_target_name': 'メタル', 'is_deleted': '0'},
+            {'effect_target_id': 6, 'effect_target_name': 'エイリアン', 'is_deleted': '0'}])
+    key = 'form_effect_talents' if talent else 'form_effects'
+    parameters = {'action': 'enhance'} if talent else {}
+    row = {'id': None, 'effect_id': 1, 'attack_order': None, 'parameter_values': parameters}
+    row.update({'talent_type': '001', 'np_id': None} if talent else {'form_id': 10})
+    data = payload(get_editor(1))
+    data['sections'][key].append(row)
+    saved = save_editor(1, data)
+    assert payload(saved)['sections'][key][0]['parameter_values']['target_override'] == []
+    for targets in ([6, 4], [4], []):
+        data = payload(saved)
+        data['sections'][key][0]['parameter_values']['target_override'] = targets
+        saved = save_editor(1, data)
+        assert payload(saved)['sections'][key][0]['parameter_values']['target_override'] == targets
+    data = payload(saved)
+    data['sections'][key][0]['parameter_values']['target_override'] = [999]
+    with pytest.raises(ValueError, match='マスタに存在しません'):
+        save_editor(1, data)
+    assert payload(get_editor(1))['sections'][key][0]['parameter_values']['target_override'] == []

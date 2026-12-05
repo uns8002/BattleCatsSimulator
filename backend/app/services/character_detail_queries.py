@@ -137,4 +137,10 @@ WHERE t.character_id = :character_id
   AND t.is_active = '1' AND t.is_deleted = 0
 ORDER BY t.form_ability_talent_id;
 """),
+    10: text("""
+SELECT effect_target_id, effect_target_code, effect_target_name, effect_target_short_name
+FROM effect_targets
+WHERE is_deleted = 0
+ORDER BY effect_target_id;
+"""),
 }

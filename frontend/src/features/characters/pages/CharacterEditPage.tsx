@@ -205,7 +205,11 @@ export function CharacterEditPage() {
                                     ...Object.fromEntries(
                                       Object.keys(schema).map((k) => [
                                         k,
-                                        talent ? { base: 0, step: 0 } : 0,
+                                        k === 'target_override'
+                                          ? []
+                                          : talent
+                                            ? { base: 0, step: 0 }
+                                            : 0,
                                       ]),
                                     ),
                                   };
@@ -263,6 +267,44 @@ export function CharacterEditPage() {
                     return (
                       <div className="editor-parameters">
                         <h3>パラメータ</h3>
+                        {'target_override' in schema && (
+                          <fieldset className="editor-targets">
+                            <legend>限定効果対象</legend>
+                            <p className="muted">
+                              対象属性を複数選択できます。未選択の場合は限定しません。
+                            </p>
+                            {doc.options.effect_target_id.map((target) => (
+                              <label key={target.value}>
+                                <input
+                                  type="checkbox"
+                                  checked={
+                                    Array.isArray(values.target_override) &&
+                                    values.target_override.includes(target.value)
+                                  }
+                                  onChange={(event) => {
+                                    const selected = new Set(
+                                      Array.isArray(values.target_override)
+                                        ? values.target_override
+                                        : [],
+                                    );
+                                    if (event.target.checked) selected.add(target.value);
+                                    else selected.delete(target.value);
+                                    set(
+                                      'target_override',
+                                      doc.options.effect_target_id
+                                        .filter((option) => selected.has(option.value))
+                                        .map((option) => option.value),
+                                    );
+                                  }}
+                                />
+                                {target.label}
+                              </label>
+                            ))}
+                            <button type="button" onClick={() => set('target_override', [])}>
+                              選択を解除
+                            </button>
+                          </fieldset>
+                        )}
                         {talent && (
                           <label>
                             適用方法
@@ -283,47 +325,51 @@ export function CharacterEditPage() {
                         {!Object.keys(schema).length && (
                           <p className="muted">数値パラメータはありません。</p>
                         )}
-                        {Object.entries(schema).map(([key, def]) => (
-                          <div className="editor-grid" key={key}>
-                            <strong>
-                              {def.name ?? key}（{def.unit ?? ''}）
-                            </strong>
-                            {(talent ? ['base', 'step'] : ['value']).map((part) => {
-                              const current = talent
-                                ? (values[key] as Record<string, unknown> | undefined)?.[part]
-                                : values[key];
-                              return (
-                                <label key={part}>
-                                  {talent ? (part === 'base' ? '基準値' : 'レベル増分') : '値'}
-                                  <input
-                                    required
-                                    type="number"
-                                    step={talent || def.type === 'number' ? 'any' : 1}
-                                    value={typeof current === 'number' ? current : ''}
-                                    onChange={(e) =>
-                                      set(
-                                        key,
-                                        talent
-                                          ? {
-                                              ...((values[key] as object) ?? {}),
-                                              [part]:
-                                                e.target.value === ''
-                                                  ? null
-                                                  : Number(e.target.value),
-                                            }
-                                          : e.target.value === ''
-                                            ? null
-                                            : Number(e.target.value),
-                                      )
-                                    }
-                                  />
-                                </label>
-                              );
-                            })}
-                          </div>
-                        ))}
+                        {Object.entries(schema)
+                          .filter(([key]) => key !== 'target_override')
+                          .map(([key, def]) => (
+                            <div className="editor-grid" key={key}>
+                              <strong>
+                                {def.name ?? key}（{def.unit ?? ''}）
+                              </strong>
+                              {(talent ? ['base', 'step'] : ['value']).map((part) => {
+                                const current = talent
+                                  ? (values[key] as Record<string, unknown> | undefined)?.[part]
+                                  : values[key];
+                                return (
+                                  <label key={part}>
+                                    {talent ? (part === 'base' ? '基準値' : 'レベル増分') : '値'}
+                                    <input
+                                      required
+                                      type="number"
+                                      step={talent || def.type === 'number' ? 'any' : 1}
+                                      value={typeof current === 'number' ? current : ''}
+                                      onChange={(e) =>
+                                        set(
+                                          key,
+                                          talent
+                                            ? {
+                                                ...((values[key] as object) ?? {}),
+                                                [part]:
+                                                  e.target.value === ''
+                                                    ? null
+                                                    : Number(e.target.value),
+                                              }
+                                            : e.target.value === ''
+                                              ? null
+                                              : Number(e.target.value),
+                                        )
+                                      }
+                                    />
+                                  </label>
+                                );
+                              })}
+                            </div>
+                          ))}
                         {Object.keys(values)
-                          .filter((k) => k !== 'action' && !(k in schema))
+                          .filter(
+                            (k) => k !== 'action' && k !== 'target_override' && !(k in schema),
+                          )
                           .map((k) => (
                             <p role="alert" key={k}>
                               マスタにない項目：{k}{' '}

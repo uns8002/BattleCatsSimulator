@@ -1,6 +1,14 @@
 import type { CharacterFormDto as Form } from '../api/characterDto';
+import { effectDisplayName } from '../model/effectDisplayName';
+import type { EffectTargetMasterDto } from '../api/characterDto';
 import { IconBadge } from '../../../shared/ui/IconBadge';
-export function CharacterTargetsAndEffects({ form }: { form: Form }) {
+export function CharacterTargetsAndEffects({
+  form,
+  targets = [],
+}: {
+  form: Form;
+  targets?: EffectTargetMasterDto[];
+}) {
   return (
     <>
       <section className="card">
@@ -29,7 +37,7 @@ export function CharacterTargetsAndEffects({ form }: { form: Form }) {
                 showLabel={false}
                 key={e.form_effect_id}
                 imageKey={e.image_url}
-                label={e.effect_name}
+                label={effectDisplayName(e.effect_name, e.parameter_values, targets)}
               />
             ))
           ) : (

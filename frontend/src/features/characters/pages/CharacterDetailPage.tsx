@@ -71,7 +71,7 @@ export function CharacterDetailPage({
         level={settings.level}
         talentLevels={settings.talents}
       />
-      <CharacterTargetsAndEffects form={form} />
+      <CharacterTargetsAndEffects form={form} targets={character.effect_target_master} />
       <CharacterAbilities form={form} />
       <CharacterTalents form={form} character={character} settings={settings} onChange={onChange} />
       <CharacterCombos />

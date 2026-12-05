@@ -56,6 +56,17 @@
   border-top: 1px solid #cbd5e1;
   padding: 0.5rem 0 1rem;
 }
+.editor-targets {
+  margin-bottom: 1rem;
+}
+.editor-targets label {
+  flex-direction: row;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+.editor-targets input[type='checkbox'] {
+  width: auto;
+}
 @media (max-width: 600px) {
   .editor-header {
     flex-direction: column;
