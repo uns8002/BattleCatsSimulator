@@ -106,11 +106,15 @@ python -m pytest
 
 Factory・health API・DB設定・管理CLIと既存認識unittestの8件を実行します。通常テストは明示的なSQLiteインメモリ設定を使い、SSHトンネルやMariaDBを必要としません。integrationは明示指定時のみ実行します。既存unittestは書き換えていません。上記の認識テスト単独コマンドも利用できます。
 
+## 本番リリース
+
+開発・本番の切り替え、Passenger、リリースZIP生成、ColorfulBoxへの手動配置は [docs/RELEASE.md](docs/RELEASE.md) を参照してください。開発用の既存 `backend/.env` には一度だけ `APP_ENV=development` を追加してください。
+
 ## 環境変数
 
-独自の `APP_ENV` 切替は導入していません。既定ではDEBUG・TESTINGとも無効で、開発時は `--debug`、テスト時は `create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:"})` を使用します。Factoryは全環境でDB・migration拡張を初期化します。
+`APP_ENV=development` / `production` で切り替えます。未設定はproduction、不正値は起動エラーです。編集APIはdevelopmentのみ登録し、productionではDEBUGを無効にします。既定ではDEBUG・TESTINGとも無効で、開発時は `--debug`、テスト時は `create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:"})` を使用します。Factoryは全環境でDB・migration拡張を初期化します。
 
-開発依存のpython-dotenvにより、Flask CLIは `.env` を読み込みます。OS環境変数は `.env` より優先されます。Factory自体とpytest・認識CLIは `.env` を読み込みません。本番ではcPanelのEnvironment variablesを使う予定で、Passenger設定は今回追加していません。
+開発依存のpython-dotenvにより、Flask CLIは `.env` を読み込みます。OS環境変数は `.env` より優先されます。Factory自体とpytest・認識CLIは `.env` を読み込みません。本番ではcPanelのEnvironment variablesを使う予定で、Passenger用の `passenger_wsgi.py` をリポジトリルートに配置しています。
 実際の `.env` はGit管理外です。`.env.example` に秘密情報の実値を記載しないでください。`SQLALCHEMY_DATABASE_URI` をアプリ設定で明示しない場合、`DB_HOST`・`DB_PORT`・`DB_NAME`・`DB_USER`・`DB_PASSWORD` は必須です。設定不足は起動時エラーですが、実際のDB接続はFactoryでは実行しません。
 
 `flask --app app check-db` で読み取り専用の疎通確認ができます。接続・integration・migration運用は [DB基盤の手順](docs/backend-database.md) を参照してください。認識CLIはDB設定なしで引き続き実行できます。
@@ -130,7 +134,7 @@ Factory・health API・DB設定・管理CLIと既存認識unittestの8件を実�
 `backend/` は独立したPythonプロジェクトです。`pyproject.toml` に実行依存（Flask・NumPy・OpenCV・SQLAlchemy・Flask-SQLAlchemy・Alembic・Flask-Migrate・PyMySQL）、開発依存（pytest・python-dotenv）、Python対応範囲（3.11以上）、pytest設定を集約しています。認識用の依存範囲は従来のままです。
 開発時はeditable installを使い、通常インストールでは `backend/` から `python -m pip install -r requirements.txt` を実行します。`requirements.txt` の `.` は作業ディレクトリのプロジェクトを指すため、必ず `backend/` で実行してください。依存関係は二重管理しません。
 
-カラフルボックス/cPanelで `.` によるインストールに互換性上の問題が判明した場合は、デプロイ工程でインストール方法を見直します。現在の依存指定はバージョン範囲でありロックファイルではありません。本番のバージョン固定とPassengerのWSGI起動設定は後続工程です。
+カラフルボックス/cPanelで `.` によるインストールに互換性上の問題が判明した場合は、デプロイ工程でインストール方法を見直します。現在の依存指定はバージョン範囲でありロックファイルではありません。本番の依存バージョン固定は後続工程です。WSGI起動設定とリリース生成手順は `docs/RELEASE.md` を参照してください。
 
 DB設計は [テーブル定義書](docs/database-design.md) にあります。既存設計書の「DB製品未選定」は作成時点の記録です。現在の予定はMariaDBですが、今回の構成整理では設計書・CSVの内容を変更していません。
 
@@ -144,7 +148,7 @@ npm install
 npm run dev
 ```
 
-`http://127.0.0.1:5173/characters/138` を開いてください。提供された `src/features/characters/fixtures/kasajizou_character_detail_display_v3.json` をローカルのレスポンスとして読み込みます。バックエンド・DB・SSHトンネルは不要です。本番ビルドでも同じJSONを表示します。以前のダミーデータ・仮計算は削除しました。
+`http://127.0.0.1:5173/characters/138` を開いてください。現在は `/api/characters/138` から詳細を取得するため、バックエンドと開発DBへの接続が必要です。fixturesのJSONはテスト用です。本番ビルドも同一ドメインのAPIを使用します。
 
 データの流れは `features/characters/api/characters.ts`（取得）→ `features/characters/state/CharacterProvider.tsx`（取得状態管理）→ 画面です。JSONのプロパティ名を保持した型は `features/characters/api/characterDto.ts` に定義しています。正式APIへ切り替える際は取得先を変更します。
 

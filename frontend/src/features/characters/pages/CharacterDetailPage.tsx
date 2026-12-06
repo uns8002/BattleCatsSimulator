@@ -31,9 +31,11 @@ export function CharacterDetailPage({
   return (
     <div className="character-detail">
       <CharacterBreadcrumbs name={character.character_name} />
-      <Link className="button" to={`/characters/${character.character_id}/edit`}>
-        登録内容を編集
-      </Link>
+      {import.meta.env.DEV && (
+        <Link className="button" to={`/characters/${character.character_id}/edit`}>
+          登録内容を編集
+        </Link>
+      )}
       <section className="card character-basic">
         <div className="identity">
           <div className="portrait">

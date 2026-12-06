@@ -3,6 +3,11 @@ import pytest
 from app import create_app
 
 
+@pytest.fixture(autouse=True)
+def development_environment(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "development")
+
+
 @pytest.fixture
 def app():
     return create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:"})

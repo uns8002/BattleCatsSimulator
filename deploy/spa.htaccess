@@ -1,0 +1,10 @@
+# Merge this block AFTER cPanel/Passenger settings. Never replace their .htaccess.
+# BEGIN BATTLECATS SPA
+Options -Indexes
+RewriteEngine On
+RewriteRule ^(?:api|images)(?:/|$) - [L]
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+RewriteRule ^ index.html [L]
+# END BATTLECATS SPA

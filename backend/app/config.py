@@ -37,3 +37,26 @@ def configure_database(app):
     options = {"pool_pre_ping": True}
     options.update(app.config.get("SQLALCHEMY_ENGINE_OPTIONS", {}))
     app.config["SQLALCHEMY_ENGINE_OPTIONS"] = options
+
+
+def configure_environment(app):
+    """Missing environment is safe; malformed values never enable development."""
+    mode = os.environ.get("APP_ENV", "production")
+    if mode not in {"development", "production"}:
+        raise ValueError("APP_ENVにはdevelopmentまたはproductionを指定してください")
+    app.config["APP_ENV"] = mode
+    app.config["EDITOR_ENABLED"] = mode == "development"
+    if mode == "production":
+        if os.environ.get("FLASK_DEBUG", "0").lower() not in {"0", "false", "no", ""}:
+            raise ValueError("本番環境ではFLASK_DEBUGを有効にできません")
+        app.config["DEBUG"] = False
+        # Validate all deployment variables even if a test supplies an in-memory URI.
+        database_url_from_env()
+    level = os.environ.get("LOG_LEVEL", "INFO" if mode == "production" else "DEBUG")
+    if level not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
+        raise ValueError("LOG_LEVELが不正です")
+    if mode == "production" and level == "DEBUG":
+        raise ValueError("本番環境ではLOG_LEVEL=DEBUGを指定できません")
+    app.logger.setLevel(level)
+    # SQL parameters and DB credentials must not enter diagnostic logs.
+    app.config["SQLALCHEMY_ECHO"] = False

@@ -1,4 +1,11 @@
-import { CharacterEditPage } from '../features/characters/pages/CharacterEditPage';
+import { lazy, Suspense } from 'react';
+const CharacterEditPage = import.meta.env.DEV
+  ? lazy(() =>
+      import('../features/characters/pages/CharacterEditPage').then((m) => ({
+        default: m.CharacterEditPage,
+      })),
+    )
+  : null;
 import { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Link, useLocation, useParams } from 'react-router-dom';
 import { CharacterListProvider } from '../features/characters/state/CharacterListProvider';
@@ -60,7 +67,16 @@ export function App() {
                 path="/characters/:characterId"
                 element={<CharacterDetailRoute settings={settings} onChange={setSettings} />}
               />
-              <Route path="/characters/:characterId/edit" element={<CharacterEditPage />} />
+              {CharacterEditPage && (
+                <Route
+                  path="/characters/:characterId/edit"
+                  element={
+                    <Suspense fallback={<p>読み込み中です。</p>}>
+                      <CharacterEditPage />
+                    </Suspense>
+                  }
+                />
+              )}
               <Route path="/characters" element={<CharacterListPage />} />
               <Route
                 path="/"

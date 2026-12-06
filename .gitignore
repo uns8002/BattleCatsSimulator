@@ -47,3 +47,6 @@ node_modules/
 !/output/.gitkeep
 /frontend/test-results/
 /frontend/playwright-report/
+
+# Release packages
+/releases/
