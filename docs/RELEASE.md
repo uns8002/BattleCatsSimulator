@@ -139,7 +139,7 @@ python -c 'import flask, sqlalchemy, pymysql, numpy, cv2; print("imports OK")'
 
 DB_*の5項目が空・未設定、ポートが不正、APP_ENVが不正なら起動失敗します。DBユーザーは本番DBだけに権限を付与し、開発DBユーザーと共用しないでください。SQLALCHEMY_DATABASE_URIというOS変数を別に設定する必要はありません。FLASK_DEBUGを本番で設定しないでください。
 
-Passengerは.envを自動読込しません。設定はソース・ZIPに含めずcPanelから供給します。保存後は対象アプリを再起動します。
+Passengerは.envを自動読込しません。設定はソース・ZIPに含めずcPanelから供給します。環境変数を登録・変更したら、必ず **SAVE** を実行します。保存完了を確認し、対象アプリの設定画面を開き直して変数名と設定が保持されていることを確認してから **RESTART** を実行してください。秘密値を画面キャプチャやログへ転記しないでください。
 
 ## 8. PassengerとSPA（cPanel / ファイルマネージャー）
 
@@ -159,7 +159,7 @@ Document rootの既存.htaccessを退避し、cPanel/Passenger生成部分を保
 
 SPAルールは `/api`、`/images`、実在ファイル・ディレクトリを除外します。存在しない画像・APIをindex.htmlに変換しません。cPanelでアプリを編集した後もルールが保持されているか確認します。最後にSetup Python AppのRestartを実行します。
 
-## 9. 動作確認（公開後の担当者作業。今回は未実施）
+## 9. 動作確認（公開後の担当者作業）
 
 Macターミナル、任意のディレクトリ：
 
@@ -193,7 +193,7 @@ flask --app app check-db
 
 失敗時はメンテナンス中に、退避したバックエンド・フロントエンド・画像・.htaccessを復元します。環境変数と依存バージョンも変更した場合は復元し、PassengerをRestartして再確認します。旧assetsの保持だけでなく、バックエンドとフロントエンドを同じリリースへ戻してください。DBは今回変更しないため復元対象外です。
 
-## 未検証事項
+## 初回リリース時点の未検証事項（履歴）
 
 実PassengerのSCRIPT_NAME/PATH_INFO、.htaccessとLiteSpeed/Passengerの処理順、実Document root、cPanel環境変数のCLI継承、Linux上のPython 3.12.16依存導入、実DBのSELECT権限・スキーマ・データ・画像キー、ログ保存先・契約上限はサーバー確認が必要です。ローカルPython 3.12の成功はColorfulBox上での成功を保証するものではありません。
 
@@ -207,3 +207,60 @@ flask --app app check-db
 - ZIP展開後のpassenger_wsgi.pyを読み込み、health 200・編集API 404をDB接続なしで確認。
 - .htaccessは実Webサーバーでは未検証。E2Eのリロード検証はVite previewを使用。
 - 本番DB接続、アップロード、デプロイ、DB変更は実施していません。
+
+## 画像403の原因と再発防止（2026-12-07）
+
+利用者から初回本番リリースと総合動作確認の完了報告がありました。一部画像は展開・配置後に403となり、サーバー側でPNGを0644、ディレクトリを0755に変更して復旧したとの報告です。本項の改善では本番サーバーへの接続・変更は行っていません。上記の初回ローカル検証記録・未検証事項は当時の履歴で、今回サーバー内部設定を再調査したものではありません。
+
+ローカルで確認した事実：
+
+- `images/allies/af_md_138_1.png` は0644、`af_md_1_3.png` は0600。
+- 既存 `releases/release-ready/images.zip` の同名エントリもそれぞれ0644・0600（Unix由来を表すcreate_system=3）。
+- 同ZIPの2,215画像のうち2,034件は0600、181件は0644。ディレクトリの明示エントリはなかった。
+- 従来の `ZipFile.write()` は元ファイルのモードをZIPのexternal_attrへ引き継いでいた。
+
+したがって、公開用ZIPに0600が混入する原因は元画像の権限をそのまま保存していた生成処理です。サーバーでの403とchmod後の復旧は利用者報告と整合します。ただしサーバーの所有者・ACL・展開ツールの内部挙動は今回直接確認していません。
+
+修正後は画像とフロント静的ファイルを `S_IFREG | 0644`、その親ディレクトリエントリを `S_IFDIR | 0755` としてUnix属性に明示します。元ファイル・元ディレクトリの権限は変更しません。バックエンドのZIP処理は従来どおりです。既存リリースZIPは変更せず、今後は新しい出力先へ資材を生成してください。
+
+### 展開・配置後の権限確認（サーバーターミナル）
+
+作業ディレクトリ：任意（絶対パス指定）。実際のDocument rootが異なる場合は以下を読み替えます。まず確認だけ行い、不一致が出た場合に限り修正します。
+
+```bash
+stat -c '%a %n' /home/lprbxdmg/public_html/battlecats-sim.com/images/allies/af_md_138_1.png /home/lprbxdmg/public_html/battlecats-sim.com/images/allies/af_md_1_3.png
+find /home/lprbxdmg/public_html/battlecats-sim.com/images -type f -name '*.png' ! -perm 0644 -print
+find /home/lprbxdmg/public_html/battlecats-sim.com/images -type d ! -perm 0755 -print
+```
+
+期待値はPNGが644、ディレクトリが755で、findの不一致一覧が空になることです。必要に応じて次を実行し、上記で再確認します。
+
+```bash
+find /home/lprbxdmg/public_html/battlecats-sim.com/images -type f -name '*.png' -exec chmod 644 {} +
+find /home/lprbxdmg/public_html/battlecats-sim.com/images -type d -exec chmod 755 {} +
+```
+
+フロントも `index.html` と `assets/` 内の公開ファイルが0644、公開ディレクトリが0755か確認してください。バックエンド・秘密ファイルを巻き込むホームディレクトリ全体への再帰chmodは行いません。ZIP外の展開先Document root自体の権限も別途確認します。
+
+Unix権限を復元する展開ツールを使用してください。ローカルテストでは `/usr/bin/unzip` で、umask=077でもZIP内ファイルが0644、ディレクトリが0755として展開されることを検証します。Pythonの `ZipFile.extractall()` はUnix権限復元の検証には使えません。cPanelの展開や、その後のコピーで権限が変わる可能性があるため、ZIP内の指定だけで判断せず最終配置先を確認します。
+
+### 画像の直接アクセス確認（Macターミナル・ブラウザー）
+
+作業ディレクトリ：任意。以下は本番担当者が配置後に実行する確認で、今回の改善作業では実行していません。
+
+```bash
+curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' https://battlecats-sim.com/images/allies/af_md_138_1.png
+curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' https://battlecats-sim.com/images/allies/af_md_1_3.png
+```
+
+両方が `200 image/png` となることを確認し、同URLをブラウザーで直接開いて画像が表示されることも確認します。更新画像を含むキャラクター画面でも表示を確認してください。権限が正常でも403が続く場合は、親ディレクトリの通過権限、所有者、ACL、.htaccess等を調査し、原因を権限だけと決めつけないでください。
+
+### release_tmpの片付け（ColorfulBoxファイルマネージャー）
+
+本番のAPI・画面・画像の総合確認が完了した後に実施します。
+
+1. 今回アップロード・展開に使った `release_tmp` の実際の絶対パスを確認します。配置場所は環境ごとに異なるため固定しません。
+2. 本番ファイルのコピーが完了し、Python Application rootやDocument rootがrelease_tmpを指していないこと、そこへのシンボリックリンク参照がないことを確認します。
+3. ロールバック用バックアップと必要なZIP・manifestは、公開領域外の恒久保管先に確保します。release_tmp内だけにある必要資料を残したまま削除しないでください。
+4. ファイルマネージャーで確認したrelease_tmpだけを選択し、配下の一時ZIP・展開ファイルとともに削除します。本番のproduction、images、assets、バックアップを選択しないでください。
+5. release_tmpが残っていないことを確認し、画像URLと画面を再確認します。ゴミ箱に残る場合は選択した一時ファイルだけを必要に応じて削除します。
