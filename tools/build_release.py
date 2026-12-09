@@ -61,7 +61,7 @@ def build(output, components):
                        cwd=ROOT / 'frontend', env=env, check=True)
         with ZipFile(output / 'frontend.zip', 'w', ZIP_DEFLATED) as archive:
             add_tree(archive, ROOT / 'frontend/dist', '',
-                     lambda p: p.suffix in {'.html', '.js', '.css', '.woff', '.woff2', '.png', '.svg', '.ico'}, public=True)
+                     lambda p: p.suffix in {'.html', '.js', '.css', '.woff', '.woff2', '.png', '.webp', '.svg', '.ico'}, public=True)
         # Deliberately separate: extracting frontend.zip must not overwrite cPanel settings.
         (output / 'spa.htaccess').write_bytes((ROOT / 'deploy/spa.htaccess').read_bytes())
     if 'backend' in components:

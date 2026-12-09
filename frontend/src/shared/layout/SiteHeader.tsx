@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import logoUrl from '../../assets/logo.webp';
 const navigation = [
   ['ホーム', '/'],
   ['キャラクター一覧', '/characters'],
@@ -24,7 +25,7 @@ export function SiteHeader() {
       <div className="header-inner">
         <Link to="/" className="brand">
           <span className="logo" aria-hidden="true">
-            🐱
+            <img src={logoUrl} alt="" width={54} height={54} />
           </span>
           <span>
             <strong>Battle Cats Simulator</strong>

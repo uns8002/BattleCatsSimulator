@@ -70,6 +70,7 @@ def test_public_permissions_and_manifest(tmp_path, monkeypatch, components):
         'frontend/dist/index.html': b'<html/>',
         'frontend/dist/assets/app.js': b'console.log(1)',
         'frontend/dist/assets/app.css': b'body{}',
+        'frontend/dist/assets/logo-test.webp': b'webp logo data',
         'deploy/spa.htaccess': b'# merge only',
         **{f'images/{name}/test.png': b'png data' for name in release.IMAGE_DIRS},
     }
@@ -118,6 +119,7 @@ def test_public_permissions_and_manifest(tmp_path, monkeypatch, components):
                 assert {i.filename for i in archive.infolist() if i.is_dir()} == {'images/', *{f'images/{n}/' for n in release.IMAGE_DIRS}}
             if component == 'frontend':
                 assert 'assets/' in archive.namelist()
+                assert archive.read('assets/logo-test.webp') == b'webp logo data'
                 assert '.htaccess' not in archive.namelist()
         # Python ZipFile.extractall does not restore Unix permissions; use Info-ZIP.
         if component != 'backend':

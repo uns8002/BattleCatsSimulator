@@ -83,22 +83,20 @@
 /* 四形態分の列幅を共通にし、二・三形態でも左端と間隔を維持する。 */
 .character-list-forms {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(4, 80px);
   gap: 3px 5px;
-  max-width: 320px;
 }
 .character-list-image {
   display: block;
-  aspect-ratio: 1;
+  align-self: start;
   min-width: 0;
   overflow: hidden;
   background: var(--pale);
-  border-radius: 6px;
 }
 .character-list-image img {
   display: block;
   width: 100%;
-  height: 100%;
+  height: auto;
   object-fit: contain;
 }
 .character-list-image .image-placeholder {
@@ -121,4 +119,9 @@
   transform: translateY(-50%);
   font-size: 20px;
   color: var(--muted);
+}
+@media (max-width: 600px) {
+  .character-list-forms {
+    grid-template-columns: repeat(4, 56px);
+  }
 }
