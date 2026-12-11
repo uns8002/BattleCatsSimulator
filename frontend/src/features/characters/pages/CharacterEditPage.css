@@ -52,6 +52,11 @@
   background: white;
   color: #172033;
 }
+.character-editor select,
+.character-editor select option {
+  /* Keep native menus readable independently of the compact site-wide font. */
+  font-size: 16px;
+}
 .editor-parameters {
   border-top: 1px solid #cbd5e1;
   padding: 0.5rem 0 1rem;
