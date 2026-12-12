@@ -1,3 +1,4 @@
+import { useAdminSession } from '../../admin/AdminSession';
 import { Link } from 'react-router-dom';
 import { useRef, useState } from 'react';
 import type { CharacterSettings } from '../model/state';
@@ -20,6 +21,7 @@ export function CharacterDetailPage({
   settings: CharacterSettings;
   onChange: (s: CharacterSettings) => void;
 }) {
+  const { can_edit } = useAdminSession();
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const { data: character, loading, error } = useCharacterData();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -31,7 +33,7 @@ export function CharacterDetailPage({
   return (
     <div className="character-detail">
       <CharacterBreadcrumbs name={character.character_name} />
-      {import.meta.env.DEV && (
+      {can_edit && (
         <Link className="button" to={`/characters/${character.character_id}/edit`}>
           登録内容を編集
         </Link>

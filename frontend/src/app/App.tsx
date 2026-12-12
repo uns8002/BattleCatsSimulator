@@ -1,11 +1,11 @@
 import { lazy, Suspense } from 'react';
-const CharacterEditPage = import.meta.env.DEV
-  ? lazy(() =>
-      import('../features/characters/pages/CharacterEditPage').then((m) => ({
-        default: m.CharacterEditPage,
-      })),
-    )
-  : null;
+const CharacterEditPage = lazy(() =>
+  import('../features/characters/pages/CharacterEditPage').then((m) => ({
+    default: m.CharacterEditPage,
+  })),
+);
+import { AdminSessionProvider, RequireEditor } from '../features/admin/AdminSession';
+import { LoginPage } from '../features/admin/LoginPage';
 import { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Link, useLocation, useParams } from 'react-router-dom';
 import { CharacterListProvider } from '../features/characters/state/CharacterListProvider';
@@ -59,70 +59,73 @@ export function App() {
   return (
     <TreasureSettingsProvider>
       <BrowserRouter>
-        <ScrollToTop />
-        <CharacterListProvider>
-          <Routes>
-            <Route element={<SiteLayout />}>
-              <Route
-                path="/characters/:characterId"
-                element={<CharacterDetailRoute settings={settings} onChange={setSettings} />}
-              />
-              {CharacterEditPage && (
+        <AdminSessionProvider>
+          <ScrollToTop />
+          <CharacterListProvider>
+            <Routes>
+              <Route element={<SiteLayout />}>
+                <Route
+                  path="/characters/:characterId"
+                  element={<CharacterDetailRoute settings={settings} onChange={setSettings} />}
+                />
+
                 <Route
                   path="/characters/:characterId/edit"
                   element={
-                    <Suspense fallback={<p>読み込み中です。</p>}>
-                      <CharacterEditPage />
-                    </Suspense>
+                    <RequireEditor>
+                      <Suspense fallback={<p>読み込み中です。</p>}>
+                        <CharacterEditPage />
+                      </Suspense>
+                    </RequireEditor>
                   }
                 />
-              )}
-              <Route path="/characters" element={<CharacterListPage />} />
-              <Route
-                path="/"
-                element={
-                  <section className="card standalone">
-                    <h1>Battle Cats Simulator</h1>
-                    <p>にゃんこ大戦争 キャラクター育成・編成シミュレーター</p>
-                    <Link className="button" to="/characters">
-                      キャラクター一覧を見る
-                    </Link>
-                  </section>
-                }
-              />
-              <Route path="/settings/treasures" element={<SettingsPage kind="treasures" />} />
-              <Route path="/settings/combos" element={<SettingsPage kind="combos" />} />
-              <Route
-                path="/settings"
-                element={
-                  <section className="card standalone">
-                    <h1>設定</h1>
-                    <div className="settings-links">
-                      <Link className="button" to="/settings/treasures">
-                        お宝設定
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/characters" element={<CharacterListPage />} />
+                <Route
+                  path="/"
+                  element={
+                    <section className="card standalone">
+                      <h1>Battle Cats Simulator</h1>
+                      <p>にゃんこ大戦争 キャラクター育成・編成シミュレーター</p>
+                      <Link className="button" to="/characters">
+                        キャラクター一覧を見る
                       </Link>
-                      <Link className="button" to="/settings/combos">
-                        にゃんコンボ設定
-                      </Link>
-                    </div>
-                  </section>
-                }
-              />
-              {[
-                ['owned', '所持キャラ管理'],
-                ['formations', '編成シミュレーター'],
-                ['login', 'ログイン'],
-                ['privacy', 'プライバシーポリシー'],
-                ['contact', 'お問い合わせ'],
-                ['guide', '使い方ガイド'],
-                ['terms', '利用規約'],
-              ].map(([path, title]) => (
-                <Route key={path} path={'/' + path} element={<Pending title={title} />} />
-              ))}
-              <Route path="*" element={<Pending title="ページが見つかりません" />} />
-            </Route>
-          </Routes>
-        </CharacterListProvider>
+                    </section>
+                  }
+                />
+                <Route path="/settings/treasures" element={<SettingsPage kind="treasures" />} />
+                <Route path="/settings/combos" element={<SettingsPage kind="combos" />} />
+                <Route
+                  path="/settings"
+                  element={
+                    <section className="card standalone">
+                      <h1>設定</h1>
+                      <div className="settings-links">
+                        <Link className="button" to="/settings/treasures">
+                          お宝設定
+                        </Link>
+                        <Link className="button" to="/settings/combos">
+                          にゃんコンボ設定
+                        </Link>
+                      </div>
+                    </section>
+                  }
+                />
+                {[
+                  ['owned', '所持キャラ管理'],
+                  ['formations', '編成シミュレーター'],
+                  ['privacy', 'プライバシーポリシー'],
+                  ['contact', 'お問い合わせ'],
+                  ['guide', '使い方ガイド'],
+                  ['terms', '利用規約'],
+                ].map(([path, title]) => (
+                  <Route key={path} path={'/' + path} element={<Pending title={title} />} />
+                ))}
+                <Route path="*" element={<Pending title="ページが見つかりません" />} />
+              </Route>
+            </Routes>
+          </CharacterListProvider>
+        </AdminSessionProvider>
       </BrowserRouter>
     </TreasureSettingsProvider>
   );

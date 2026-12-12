@@ -5,6 +5,9 @@ from .characters import characters_bp
 
 
 def register_blueprints(app):
+    from .admin import admin_bp, configure_admin
+    configure_admin(app)
+    app.register_blueprint(admin_bp, url_prefix="/api")
     app.register_blueprint(health_bp, url_prefix="/api")
     app.register_blueprint(characters_bp, url_prefix="/api")
     if app.config["EDITOR_ENABLED"]:

@@ -1,21 +1,24 @@
-"""Development-only administrative endpoints."""
+"""Authorized administrative endpoints."""
 from flask import Blueprint, current_app, jsonify, request
 from sqlalchemy.exc import SQLAlchemyError
 
 editor_bp = Blueprint('editor', __name__)
 
 
+@editor_bp.after_request
+def no_cache(response):
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
 @editor_bp.route('/characters/<int:character_id>/editor', methods=['GET', 'PUT'])
 def character_editor(character_id):
-    from urllib.parse import urlparse
     from ..services.character_editor import get_editor, save_editor, Conflict
 
-    # Authentication is not implemented in this app; administrative writes are local only.
-    local = {'localhost', '127.0.0.1', '::1'}
-    if request.remote_addr not in local or urlparse(request.host_url).hostname not in local:
-        return jsonify({'error': '編集画面はlocalhostからのみ利用できます。'}), 403
-    origin = request.headers.get('Origin')
-    if origin and urlparse(origin).hostname not in local:
+    from .admin import can_edit, local_editor, trusted_write
+    if not can_edit():
+        return jsonify({'error': '管理者認証が必要です。ログイン画面で編集モードを解除してください。'}), 403
+    if request.method == 'PUT' and not local_editor() and not trusted_write():
         return jsonify({'error': 'この接続元からの編集は許可されていません。'}), 403
     if not 1 <= character_id <= 2147483647:
         return jsonify({'error': 'キャラクターIDが不正です。'}), 400

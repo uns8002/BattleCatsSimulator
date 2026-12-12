@@ -112,7 +112,7 @@ Factory・health API・DB設定・管理CLIと既存認識unittestの8件を実�
 
 ## 環境変数
 
-`APP_ENV=development` / `production` で切り替えます。未設定はproduction、不正値は起動エラーです。編集APIはdevelopmentのみ登録し、productionではDEBUGを無効にします。既定ではDEBUG・TESTINGとも無効で、開発時は `--debug`、テスト時は `create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:"})` を使用します。Factoryは全環境でDB・migration拡張を初期化します。
+`APP_ENV=development` / `production` で切り替えます。未設定はproduction、不正値は起動エラーです。編集APIはdevelopment、またはADMIN_KEY設定時のみ登録し、本番では管理者Cookieで権限を確認します。productionではDEBUGを無効にします。管理者設定はdocs/RELEASE.mdを参照してください。既定ではDEBUG・TESTINGとも無効で、開発時は `--debug`、テスト時は `create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:"})` を使用します。Factoryは全環境でDB・migration拡張を初期化します。
 
 開発依存のpython-dotenvにより、Flask CLIは `.env` を読み込みます。OS環境変数は `.env` より優先されます。Factory自体とpytest・認識CLIは `.env` を読み込みません。本番ではcPanelのEnvironment variablesを使う予定で、Passenger用の `passenger_wsgi.py` をリポジトリルートに配置しています。
 実際の `.env` はGit管理外です。`.env.example` に秘密情報の実値を記載しないでください。`SQLALCHEMY_DATABASE_URI` をアプリ設定で明示しない場合、`DB_HOST`・`DB_PORT`・`DB_NAME`・`DB_USER`・`DB_PASSWORD` は必須です。設定不足は起動時エラーですが、実際のDB接続はFactoryでは実行しません。

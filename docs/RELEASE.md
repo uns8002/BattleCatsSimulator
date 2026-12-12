@@ -9,13 +9,13 @@
 | APP_ENV | development | production（cPanelに明示必須） |
 | DB_NAME | lprbxdmg_nyanko_test | lprbxdmg_battlecats_prod |
 | DB接続設定 | backend/.env（Flask CLIが読込） | cPanel Environment variables |
-| 編集API | localhost制限付きで登録 | 登録しない（404） |
+| 編集API | localhostは認証不要 | ADMIN_KEY未設定は404、設定時は管理者認証必須 |
 | DEBUG | Flask CLI --debugで有効 | 常に無効（FLASK_DEBUG/CLI --debug指定は起動拒否） |
 | LOG_LEVEL | 既定DEBUG | 既定INFO。DEBUG指定は起動エラー |
-| フロント編集画面 | Vite devのみ有効 | 本番ビルドから除外 |
+| フロント編集画面 | ローカル接続の権限確認後に表示 | 管理者認証後のみ表示（コードは本番ビルドにも含む） |
 | API / 画像 | /api/... /images/... | 同じ相対URL |
 
-APP_ENV未設定時は安全側のproduction、不正値は起動失敗です。Passengerエントリーポイントは未設定も拒否し、明示的なproductionのみ受け付けます。フロントはViteのDEVフラグを使用し、バックエンドのAPP_ENVとは別プロセスで切り替わります。リリーススクリプトはNODE_ENV=production、--mode productionを指定します。公開先パスはソースやZIPに埋め込みません。
+APP_ENV未設定時は安全側のproduction、不正値は起動失敗です。Passengerエントリーポイントは未設定も拒否し、明示的なproductionのみ受け付けます。フロントは/api/admin/sessionで編集権限を確認し、バックエンドの認証結果に応じて編集画面を表示します。リリーススクリプトはNODE_ENV=production、--mode productionを指定します。公開先パスはソースやZIPに埋め込みません。
 
 本番Pythonは申告値3.12.16。アプリルートは `/home/lprbxdmg/apps/battlecats-sim/production`。想定Document rootは `/home/lprbxdmg/public_html/battlecats-sim.com` ですが、**実際のcPanel設定を先に確認**してください。
 
@@ -173,7 +173,7 @@ curl -i https://battlecats-sim.com/api/api/health
 curl -i https://battlecats-sim.com/images/missing.png
 ```
 
-healthは200/JSON、一覧・存在するIDの詳細は200/JSON。138が本番に存在しなければ確認済みIDを使用。編集GET/PUTは404（DBに書き込まないルートであることを先に確認）、二重apiと存在しない画像も404でHTMLのSPAにならないことを確認します。
+healthは200/JSON、一覧・存在するIDの詳細は200/JSON。138が本番に存在しなければ確認済みIDを使用。編集GET/PUTは管理者設定なしなら404、設定あり・未認証なら403、二重apiと存在しない画像も404でHTMLのSPAにならないことを確認します。
 
 healthはDB接続を確認しません。DB接続確認は、cPanelのアプリ環境変数がCLIシェルにも供給されていることを確認した上で、サーバーターミナルのbackendディレクトリから次を実行できます。
 
@@ -183,7 +183,7 @@ flask --app app check-db
 
 これはSELECT 1のみです。cPanelの環境変数はSSHシェルに自動継承されるとは限りません。継承されない場合は安全な運用方法で供給し、パスワードをコマンド履歴へ直書きしないでください。通常の一覧APIが200で実データを返すことでもDB経路を検証できます。db upgrade、db migrate、データ収集ツールはこの手順では実行しません。
 
-ブラウザーで `/characters` と `/characters/<ID>` を直接開き、リロード、画像、形態切替、レベル・本能・超本能・お宝設定を確認。編集リンクがなく、`/characters/<ID>/edit` は「ページが見つかりません」となり、editor API通信が起きないことを確認します。一般ユーザーの計算入力は維持しています。
+ブラウザーで `/characters` と `/characters/<ID>` を直接開き、リロード、画像、形態切替、レベル・本能・超本能・お宝設定を確認。編集リンクがなく、`/characters/<ID>/edit` は「管理者認証が必要です」となり、editor API通信が起きないことを確認します。一般ユーザーの計算入力は維持しています。
 
 ## 10. ログ / 更新 / ロールバック
 
@@ -264,3 +264,19 @@ curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' https://battlecats-sim
 3. ロールバック用バックアップと必要なZIP・manifestは、公開領域外の恒久保管先に確保します。release_tmp内だけにある必要資料を残したまま削除しないでください。
 4. ファイルマネージャーで確認したrelease_tmpだけを選択し、配下の一時ZIP・展開ファイルとともに削除します。本番のproduction、images、assets、バックアップを選択しないでください。
 5. release_tmpが残っていないことを確認し、画像URLと画面を再確認します。ゴミ箱に残る場合は選択した一時ファイルだけを必要に応じて削除します。
+
+
+## 管理者キーによる本番編集
+
+一般ユーザー向けログインとは独立した、キー所持者向けの簡易認証です。
+
+1. パスワードマネージャー等で32バイト以上の十分にランダムなキーを生成します（例：`python3 -c 'import secrets; print(secrets.token_urlsafe(32))'`）。
+2. cPanelの本番Pythonアプリの環境変数に `ADMIN_KEY` と `ADMIN_ORIGIN=https://battlecats-sim.com` を設定します。公開元URLは実際のブラウザーのURLに合わせ、末尾スラッシュやパスを含めません。キーをソース、VITE_*、URL、リリースZIPに入れないでください。
+3. アプリを再起動し、HTTPSの `/login` →「管理者用」→キー入力→「編集モードを解除」を使います。一般ユーザー向けログインは準備中のままです。
+4. キャラクター詳細に編集ボタンが表示されます。保存操作だけがDBを更新します。終了時はログイン画面の「編集モード終了」を押します。
+
+CookieはHttpOnly / Secure（本番）/ SameSite=Strict、Path=/api、有効期限4時間。署名の期限はAPIリクエストごとに検証し、自動延長しません。編集APIとセッションAPIはCache-Control: no-storeです。CDN等でもこれらをキャッシュしないでください。PUTと認証操作は公開元Origin・JSON・専用ヘッダーを検証します。
+
+認証の試行はワーカーごとに1分10回まで（再起動でリセット）。ランダムな長いキーを使う前提です。複数ワーカー全体の制限が必要ならWebサーバー側にも制限を設定します。キーはサーバー再起動を伴う変更で全Cookieを無効化できます。終了操作は当該ブラウザーのCookieを削除しますが、コピー済みCookieの個別失効は行いません。緊急時はキーを変更するか、ADMIN_KEYを削除して再起動してください。
+
+本番の設定後は、未認証の編集GET/PUTが403、解除後のみ取得・保存可能、終了後は再び403であることを確認してください。本番DBへの試験書き込みは行わず、保存の検証にはテスト環境を使用してください。上記の過去のリリース検証記録にある「編集コードの本番JSからの除外」は、この機能導入前の仕様です。

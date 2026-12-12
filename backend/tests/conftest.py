@@ -6,6 +6,8 @@ from app import create_app
 @pytest.fixture(autouse=True)
 def development_environment(monkeypatch):
     monkeypatch.setenv("APP_ENV", "development")
+    monkeypatch.delenv("ADMIN_KEY", raising=False)
+    monkeypatch.delenv("ADMIN_ORIGIN", raising=False)
 
 
 @pytest.fixture
