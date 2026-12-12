@@ -876,6 +876,7 @@ h3 {
 }
 
 .level-breakdown {
+  color: var(--talent);
   display: flex;
   flex-direction: column;
   margin-left: 4px;
