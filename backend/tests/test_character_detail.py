@@ -6,7 +6,7 @@ from app.services.character_detail_queries import QUERIES
 
 def test_character_talents_are_returned_once_without_form_id(app, monkeypatch):
     rows = {
-        1: [{'character_id': 138}],
+        1: [{'character_id': 138, 'rarity_code': 'uber_rare', 'max_level': None, 'max_plus': 0}],
         2: [{'form_id': 393}, {'form_id': 394}],
         7: [{'character_id': 138, 'talent_id': 1, 'np_id': None, 'max_level': None,
              **{f'lv{i}': None for i in range(1, 11)}}],
@@ -21,6 +21,7 @@ def test_character_talents_are_returned_once_without_form_id(app, monkeypatch):
     with app.app_context():
         monkeypatch.setattr(character_detail.db.engine, 'connect', lambda: nullcontext(None))
         result = character_detail.get_character_detail(138)
+        assert result['level_limits'] == {'max_level': 60, 'max_plus': 0, 'max_total_level': 60}
         assert result['effect_target_master'] == rows[10]
         assert result['forms'][0]['effects'][0]['parameter_values']['target_override'] == [6]
         assert all('talents' not in form for form in result['forms'])

@@ -17,6 +17,48 @@ const fixture = (() => {
   return data;
 })();
 
+describe('60超の合計レベルの成長倍率', () => {
+  it.each([
+    [61, '29,250', '13,000', '3,979'],
+    [80, '37,800', '16,800', '5,142'],
+    [130, '60,300', '26,800', '8,204'],
+  ])('Lv%sの体力・攻撃力・DPSを計算する', (level, hp, attack, dps) => {
+    expect(
+      statValues(
+        fixture.forms[0],
+        Number(level),
+        true,
+        {},
+        [],
+        normalizeTreasureSettings(null),
+      ).slice(0, 3),
+    ).toEqual([hp, attack, dps]);
+  });
+  it('Lv130に本能・お宝を適用し、形態ごとの本能適用条件を維持する', () => {
+    const entries = talentEntries(fixture);
+    const levels = Object.fromEntries(entries.map((entry) => [entry.key, 10]));
+    const result = statValues(
+      fixture.forms[3],
+      130,
+      true,
+      levels,
+      entries,
+      normalizeTreasureSettings({ treasures: { health: 300, attack: 300 } }),
+    );
+    expect(result.slice(0, 3)).toEqual(['88,440', '32,160', '9,844']);
+    expect(
+      statValues(
+        fixture.forms[0],
+        130,
+        true,
+        levels,
+        entries,
+        normalizeTreasureSettings(null),
+      ).slice(0, 3),
+    ).toEqual(['60,300', '26,800', '8,204']);
+  });
+});
+
 describe('お宝設定とステータス表示の接続', () => {
   const form = fixture.forms[0];
   const display = (health: number, attack: number, level = 1) =>

@@ -27,6 +27,20 @@ describe('provided response contract', () => {
     expect(isCharacterDto({ ...fixture, forms: [{ ...fixture.forms[0], hp: '900' }] })).toBe(false);
     expect(isCharacterDto({ ...fixture, forms: [fixture.forms[0], fixture.forms[0]] })).toBe(false);
   });
+  it('解決済み上限の整合性を検証する', () => {
+    for (const limits of [
+      { max_level: 60, max_plus: 70, max_total_level: 130 },
+      { max_level: 50, max_plus: 0, max_total_level: 50 },
+      { max_level: null, max_plus: null, max_total_level: null },
+    ])
+      expect(isCharacterDto({ ...fixture, level_limits: limits })).toBe(true);
+    for (const limits of [
+      { max_level: 60, max_plus: 70, max_total_level: 60 },
+      { max_level: 0, max_plus: 0, max_total_level: 0 },
+      { max_level: 50, max_plus: -1, max_total_level: 49 },
+    ])
+      expect(isCharacterDto({ ...fixture, level_limits: limits })).toBe(false);
+  });
   it('HTTP失敗・不正な応答・ID不一致はエラー', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 503 })));
     await expect(getCharacter(138)).rejects.toThrow('取得できません');

@@ -4,7 +4,14 @@ import './CharacterEditPage.css';
 
 type Value = string | number | null | Record<string, unknown>;
 type Row = Record<string, Value>;
-type Field = { key: string; nullable: boolean; number: boolean; max_length: number | null };
+type Field = {
+  key: string;
+  nullable: boolean;
+  number: boolean;
+  max_length: number | null;
+  min?: number;
+  max?: number;
+};
 type Definition = { name?: string; unit?: string; type?: string };
 type Option = { value: string | number; label: string; schema?: Record<string, Definition> };
 type Section = { key: string; label: string; can_add: boolean; fields: Field[]; rows: Row[] };
@@ -18,6 +25,8 @@ type Document = {
 const labels: Record<string, string> = {
   character_name: 'キャラクター名',
   character_short_name: '略称',
+  max_level: '通常レベル上限',
+  max_plus: 'プラス値上限',
   form_name: '形態名',
   form_short_name: '形態の略称',
   hp: '体力',
@@ -174,6 +183,11 @@ export function CharacterEditPage() {
         {doc.sections.map((section, si) => (
           <section className="card" key={section.key}>
             <h2>{section.label}</h2>
+            {section.key === 'characters' && (
+              <p className="muted">
+                レベル上限は空欄にするとレアリティの既定値を使います。通常レベル上限は1以上、プラス値上限は0以上の整数で指定します。プラス値上限の0は「プラス値なし」です。
+              </p>
+            )}
             {!section.rows.length && <p className="muted">登録はありません。</p>}
             {section.rows.map((row, ri) => (
               <fieldset className="editor-row" key={`${section.key}-${ri}`}>
@@ -235,7 +249,8 @@ export function CharacterEditPage() {
                           ) : (
                             <input
                               type={field.number ? 'number' : 'text'}
-                              min={field.number ? 0 : undefined}
+                              min={field.number ? (field.min ?? 0) : undefined}
+                              max={field.max}
                               step={field.number ? 1 : undefined}
                               maxLength={field.max_length ?? undefined}
                               required={!field.nullable}

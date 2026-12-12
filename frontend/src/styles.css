@@ -874,3 +874,12 @@ h3 {
 .character-detail .level-settings {
   row-gap: 3px;
 }
+
+.level-breakdown {
+  display: flex;
+  flex-direction: column;
+  margin-left: 4px;
+  font-size: 10px;
+  line-height: 1.35;
+  white-space: nowrap;
+}

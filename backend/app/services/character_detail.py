@@ -8,6 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from ..extensions import db
 from .character_detail_queries import QUERIES
+from .level_limits import resolve_level_limits
 
 
 def json_value(value):
@@ -51,6 +52,7 @@ def get_character_detail(character_id):
         if not basics:
             return None
         character = basics[0]
+        character['level_limits'] = resolve_level_limits(character)
         character['effect_target_master'] = fetch_rows(connection, 10, character_id)
         character['forms'] = fetch_rows(connection, 2, character_id)
         forms = {form['form_id']: form for form in character['forms']}

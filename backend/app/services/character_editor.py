@@ -8,7 +8,7 @@ from ..extensions import db
 
 STATS = 'form_name form_short_name hp attack_power knockbacks movement_speed attack_range attack_frequency_frames attack_startup_frames respawn_frames production_cost description_body'.split()
 SPECS = {
-    'characters': ('基本情報', 'character_id', ['character_name', 'character_short_name']),
+    'characters': ('基本情報', 'character_id', ['character_name', 'character_short_name', 'max_level', 'max_plus']),
     'forms': ('形態・ステータス', 'form_id', STATS),
     'form_effect_targets': ('形態の対象属性', 'form_effect_target_id', ['form_id', 'effect_target_id']),
     'form_effects': ('形態の効果', 'form_effect_id', ['form_id', 'effect_id', 'attack_order', 'parameter_values']),
@@ -72,6 +72,14 @@ def options(connection, ts, rows):
     return result
 
 
+def level_field_bounds(key, column):
+    if key not in ('max_level', 'max_plus'):
+        return {}
+    # 既存DBのSMALLINTにも対応し、範囲外の値による保存時のDBエラーを防ぐ。
+    maximum = 32767 if 'SMALLINT' in str(column.type).upper() else 2147483647
+    return {'min': 1 if key == 'max_level' else 0, 'max': maximum}
+
+
 def document(connection, ts, character_id):
     rows = snapshot(connection, ts, character_id)
     sections = []
@@ -85,7 +93,8 @@ def document(connection, ts, character_id):
         sections.append({'key': name, 'label': label, 'can_add': name not in ('characters', 'forms'),
                          'fields': [{'key': k, 'nullable': ts[name].c[k].nullable,
                                      'number': 'INT' in str(ts[name].c[k].type).upper(),
-                                     'max_length': getattr(ts[name].c[k].type, 'length', None)} for k in fields], 'rows': records})
+                                     'max_length': getattr(ts[name].c[k].type, 'length', None),
+                                     **(level_field_bounds(k, ts[name].c[k]) if name == 'characters' else {})} for k in fields], 'rows': records})
     return {'character_id': character_id, 'name': rows['characters'][0]['character_name'], 'version': version(rows), 'sections': sections, 'options': options(connection, ts, rows)}
 
 
@@ -165,6 +174,10 @@ def save_editor(character_id, payload):
                     if value is None:
                         if not col.nullable:
                             raise ValueError(f'{key}は必須です。')
+                    elif name == 'characters' and key in ('max_level', 'max_plus'):
+                        bounds = level_field_bounds(key, col)
+                        if type(value) is not int or not bounds['min'] <= value <= bounds['max']:
+                            raise ValueError(f'{key}の値が有効範囲の整数ではありません。')
                     elif key in choices:
                         if not any(type(value) is type(o['value']) and value == o['value'] for o in choices[key]):
                             raise ValueError(f'{key}がマスタに存在しません。')

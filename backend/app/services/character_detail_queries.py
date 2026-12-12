@@ -5,7 +5,8 @@ from sqlalchemy import text
 QUERIES = {
     1: text("""
 SELECT c.character_id, c.character_name, c.character_short_name,
-       rarity.value_name AS rarity_name,
+       rarity.value_name AS rarity_name, rarity.value_code AS rarity_code,
+       c.max_level, c.max_plus,
        limited.value_name AS limited_name,
        collaboration.value_name AS collaboration_name
 FROM characters c

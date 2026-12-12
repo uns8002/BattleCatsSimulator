@@ -215,3 +215,61 @@ def test_edit_target_override_roundtrip(editor, talent):
     with pytest.raises(ValueError, match='マスタに存在しません'):
         save_editor(1, data)
     assert payload(get_editor(1))['sections'][key][0]['parameter_values']['target_override'] == []
+
+
+@pytest.mark.parametrize('normal,plus,expected', [
+    (None, None, (60, 70)), (50, None, (50, 70)),
+    (None, 60, (60, 60)), (40, 10, (40, 10)), (None, 0, (60, 0)),
+])
+def test_level_override_save_and_clear(editor, normal, plus, expected):
+    from app.services.level_limits import resolve_level_limits
+    doc = get_editor(1)
+    fields = {f['key']: f for f in doc['sections'][0]['fields']}
+    for key, minimum in [('max_level', 1), ('max_plus', 0)]:
+        assert fields[key]['nullable'] is True
+        assert fields[key]['number'] is True
+        assert fields[key]['min'] == minimum
+    data = payload(doc)
+    data['sections']['characters'][0].update(max_level=normal, max_plus=plus)
+    save_editor(1, data)
+    row = payload(get_editor(1))['sections']['characters'][0]
+    assert (row['max_level'], row['max_plus']) == (normal, plus)
+    limits = resolve_level_limits({**row, 'rarity_code': 'uber_rare'})
+    assert (limits['max_level'], limits['max_plus']) == expected
+    data = payload(get_editor(1))
+    data['sections']['characters'][0].update(max_level=None, max_plus=None)
+    save_editor(1, data)
+    row = payload(get_editor(1))['sections']['characters'][0]
+    assert row['max_level'] is None and row['max_plus'] is None
+
+
+@pytest.mark.parametrize('key,value', [
+    ('max_level', 0), ('max_level', -1), ('max_level', 1.5),
+    ('max_level', True), ('max_level', '60'), ('max_level', 2147483648),
+    ('max_plus', -1), ('max_plus', 1.5), ('max_plus', False), ('max_plus', '0'),
+])
+def test_invalid_level_override_rejects_entire_save(client, editor, key, value):
+    data = payload(get_editor(1))
+    data['sections']['characters'][0][key] = value
+    data['sections']['forms'][0]['hp'] = 999
+    response = client.put('/api/characters/1/editor', json=data, headers={'X-Character-Editor': '1'})
+    assert response.status_code == 400
+    saved = payload(get_editor(1))['sections']
+    assert saved['characters'][0][key] is None
+    assert saved['forms'][0]['hp'] == 100
+
+
+def test_smallint_level_bound_is_used_for_display_and_save(editor, monkeypatch):
+    from sqlalchemy import SmallInteger
+    from app.services import character_editor
+    editor['characters'].c.max_level.type = SmallInteger()
+    editor['characters'].c.max_plus.type = SmallInteger()
+    monkeypatch.setattr(character_editor, 'tables', lambda connection: editor)
+    doc = get_editor(1)
+    fields = {f['key']: f for f in doc['sections'][0]['fields']}
+    assert fields['max_level']['max'] == fields['max_plus']['max'] == 32767
+    for key in ('max_level', 'max_plus'):
+        data = payload(get_editor(1))
+        data['sections']['characters'][0][key] = 32768
+        with pytest.raises(ValueError):
+            save_editor(1, data)

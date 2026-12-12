@@ -1,9 +1,8 @@
-import { MAX_BASIC_LEVEL } from './baseStats';
-export function validLevel(value: string, fallback: number): number {
+export function validLevel(value: string, fallback: number, maximum: number): number {
   const parsed = Number(value);
   return value.trim() && Number.isSafeInteger(parsed) && parsed >= 1
-    ? Math.min(parsed, MAX_BASIC_LEVEL)
-    : fallback;
+    ? Math.min(parsed, maximum)
+    : Math.max(1, Math.min(fallback, maximum));
 }
 export function framesLabel(frames: number): string {
   return `${frames}F (${(frames / 30).toFixed(2)}秒)`;

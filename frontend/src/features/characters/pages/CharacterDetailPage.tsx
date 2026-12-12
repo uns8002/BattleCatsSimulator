@@ -1,6 +1,6 @@
 import { useAdminSession } from '../../admin/AdminSession';
 import { Link } from 'react-router-dom';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CharacterSettings } from '../model/state';
 import { useCharacterData } from '../state/CharacterProvider';
 import { AssetImage } from '../../../shared/ui/AssetImage';
@@ -24,6 +24,11 @@ export function CharacterDetailPage({
   const { can_edit } = useAdminSession();
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const { data: character, loading, error } = useCharacterData();
+  const maximum = character?.level_limits?.max_total_level;
+  const level = maximum == null ? 1 : Math.max(1, Math.min(settings.level, maximum));
+  useEffect(() => {
+    if (character && settings.level !== level) onChange({ ...settings, level });
+  }, [character, level, settings, onChange]);
   const dialog = useRef<HTMLDialogElement>(null);
   if (loading) return <p role="status">キャラクター情報を読み込み中です。</p>;
   if (error || !character) return <p role="alert">{error ?? 'キャラクター情報がありません。'}</p>;
@@ -65,14 +70,15 @@ export function CharacterDetailPage({
         />
         <EvolutionRequirements form={form} />
         <CharacterLevelControl
-          level={settings.level}
+          limits={character.level_limits}
+          level={level}
           onChange={(level) => onChange({ ...settings, level })}
         />
       </section>
       <CharacterStats
         character={character}
         form={form}
-        level={settings.level}
+        level={level}
         talentLevels={settings.talents}
       />
       <CharacterTargetsAndEffects form={form} targets={character.effect_target_master} />

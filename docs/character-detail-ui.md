@@ -247,3 +247,83 @@ GET/PUT `/api/characters/:characterId/editor` を使用します。保存はト�
 今回の編集対象外: キャラクター・形態の新規作成／削除、レアリティ・コラボ分類、画像、進化素材・進化条件、版・改訂の履歴管理、マスタ自体の編集。
 
 生産スピードアップは `recover_speed_reduction_frames` のbase＋step×本能Lvを短縮Fとして再生産時間に適用します。お宝・研究力の短縮と合算した後、既存の60F下限を適用します。本能は第3形態以降のみ、Lv0は未適用です。本能欄では0の場合も「再生産時間 −0F」を表示します。DBの基礎値・設定レベルは変更しません。
+
+
+## 2026-12-12 合計レベル入力と上限
+
+詳細APIの `level_limits` に解決済み `max_level` / `max_plus` / `max_total_level` を追加。
+共通定義は `backend/app/services/level_limits.py` の `RARITY_LEVEL_LIMITS`。
+既存の共通区分定義の `value_code`（basic / ex / rare / super_rare / uber_rare / legend_rare）を使用する。
+通常上限とプラス上限をそれぞれ独立してNULL時だけ既定値で補完する。0は明示値として保持。
+元のDB値は詳細API直下の `max_level` / `max_plus` に保持し、解決済み値と区別する。
+未登録・未知のレアリティで片方でも解決できなければ合計上限はNULL、画面は「上限未提供」として入力を無効化する。両方明示されていればレアリティ未登録でも使用可能。
+既存の区分マスタ文書は設計例のため、適用環境のvalue_codeとの一致を配備前に確認する。
+
+単一入力と既存の増減ボタンを維持し、通常上限を超えた分だけプラス値に割り当てる。
+追加要望により、プラス上限0でも上段に入力と連動する `Lv.50`、下段に `最大 50` を表示（`+ 0` は省略）。初期値1を維持し、保持値が新しい上限を超えれば補正する。
+空文字・負数・小数などはblur/Enter時に直前の有効値へ戻し、上限超過は入力時に合計上限へ補正。
+形態切り替えではレベルを変更しない。入力右側の補足表示以外の周辺UIは維持。
+
+### 合計レベルの成長計算
+
+ユーザー確認により、既存の式 `base * (total_level + 4) / 5` を60超にも適用する。
+`baseStats.ts` の固定60上限を削除し、正の安全な整数の合計レベルを受け付ける。入力上限は引き続きAPIのキャラクター別上限で制限する。
+体力・攻撃力を既存の順序で補正し、整数化後の攻撃力からDPSを計算する。60超の計算未対応メッセージは削除。
+キャラクター固有の成長係数・成長テーブル・参照キーは既存実装に存在せず、全キャラに共通式を使用する。
+
+本能・超本能の既存適用条件は第3形態以降と本能Lv>0であり、キャラLvによる解放判定は存在しない。
+通常レベルと合計レベルのどちらを使うか確認できていないため変更していない。
+基本体力・攻撃力アップ、お宝、その他本能の既存計算順序と設定保持は維持する。
+本能玉は未実装。にゃんコンボの画面も未実装で、既存計算関数の単体テストのみ存在する。
+これらは今回新規実装しない。
+
+### 変更ファイル
+
+- backend/app/services/level_limits.py: 既定値と独立した上書き解決。
+- backend/app/services/character_detail_queries.py / character_detail.py: DBカラム取得とAPI組み立て。
+- backend/migrations/patches/20261212_character_level_limits.sql: 追加SQL。
+- frontend/src/features/characters/api/characterDto.ts / validateCharacter.ts: 上限DTOと整合性検証。
+- frontend/src/features/characters/model/state.ts: 入力補正に合計上限を渡す。
+- frontend/src/features/characters/model/baseStats.ts: 計算の固定60上限を削除し、合計レベルに既存式を適用。
+- frontend/src/features/characters/components/CharacterLevelControl.tsx: 入力・補足表示。
+- frontend/src/features/characters/pages/CharacterDetailPage.tsx: 上限とレベル保持・補正。
+- frontend/src/styles.css: 小さな内訳表示。
+- backend/tests/test_level_limits.py / test_character_detail.py: 上限・API検証。
+- frontend/tests/unit/state.test.ts / characters.test.ts / characterDisplay.test.ts: 入力・API・60超の体力・攻撃力・DPSと本能・お宝補正を検証。
+- frontend/tests/e2e/character.spec.ts: 合計上限・内訳・形態保持・画面幅の検証。
+- docs/character-detail-ui.md / backend-database.md: 実装と適用手順。
+
+
+### 検証結果
+
+- バックエンド: 92 passed / 1 skipped（実DB接続テスト）/ 12 subtests passed。
+- フロントエンド単体: 115 passed。上限補正、DTO、Lv61/80/130の体力・攻撃力・DPS、Lv130の本能・お宝補正、既存のコンボ関数のテストを含む。
+- TypeScript・本番ビルド・変更TS/CSSのPrettier・git diff --check成功。
+- ブラウザ: 既存4シナリオとプラスなし1シナリオ、合計レベルの320px/390px/1280pxの3シナリオが成功（再実行を含む計8シナリオ）。各幅の画面を目視確認。
+- 320px: レベル欄は画面内に収まる。第1形態の既存本能説明・NP表示が361pxまで横にはみ出すが、同じ形態のLv1と130で横幅が増えないことを確認。今回と無関係な本能欄の変更は保留。
+- 実DBへのSQL適用・ゲームの正式成長倍率との照合は未実施。開発DBの既存6レアリティコードは定義との一致を確認。追加の「精霊」も `legend_rare` を使用している。
+
+
+### 開発DBの500エラー調査
+
+詳細APIを実DBで確認し、SQL01がMariaDBエラー1054、HTTP 500になることを再現。
+`characters.max_level` が未追加で、`max_plus` だけSMALLINT / NULL許容で存在していた。
+SQLパッチを片方追加済みでも実行可能な形へ修正し、既存SMALLINTを要求仕様のINTへ拡張する処理を追加。
+ユーザーがカラムのスペルを修正した後、両カラムの存在を読み取り確認。エージェントによるDB変更は未実行。
+character_id=138は両カラムNULLで、詳細APIはHTTP 200に復旧。解決済み上限は通常60・プラス70・合計130であることを確認した。
+現行開発DBの型は両方SMALLINT / NULL許容。アプリはカラムの存在を前提とし、NULLをレアリティ既定値で補完する。
+
+### 編集画面のレベル上限
+
+`character_editor.py` の基本情報の許可項目に `max_level` / `max_plus` を追加。
+編集画面の「基本情報」に「通常レベル上限」「プラス値上限」を表示し、DB保存値を編集する。
+空欄はNULLとして保存し、それぞれレアリティ既定値に戻る。プラス値上限の0は明示値として保存する。
+通常上限は1以上、プラス上限は0以上の整数をバックエンドでも検証する。
+DBがSMALLINTの場合は32767、INTの場合は2147483647を保存上限とし、同じ範囲を編集APIのフィールド情報でフロントへ渡す。
+保存は既存のトランザクション・競合チェック・認証を使用。カラム追加や実DBデータ変更は行っていない。
+
+変更ファイル: `backend/app/services/character_editor.py`、`frontend/src/features/characters/pages/CharacterEditPage.tsx`、
+`backend/tests/test_character_editor.py`、`frontend/tests/e2e/character-editor.spec.ts`、この文書。
+バックエンド全体108件成功、1件スキップ、12 subtests成功。型チェック・本番ビルド成功。
+開発DBへの読み取り確認で編集APIがHTTP 200を返し、NULLの両上限と有効範囲を取得できることを確認。
+ブラウザテストは390px・1280pxの2件成功（モックAPI）。数値・0の送信、NULLへの戻し、再読み込み後の表示、最小値の入力制約を確認した。

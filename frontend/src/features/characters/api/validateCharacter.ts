@@ -50,6 +50,17 @@ export function isCharacterDto(v: unknown): v is CharacterDetailDto {
     !Array.isArray(v.forms)
   )
     return false;
+  if (v.level_limits !== undefined) {
+    const limits = v.level_limits;
+    if (!object(limits)) return false;
+    const { max_level: normal, max_plus: plus, max_total_level: total } = limits;
+    if (!(normal === null || id(normal))) return false;
+    if (!(plus === null || (number(plus) && Number.isSafeInteger(plus) && (plus as number) >= 0)))
+      return false;
+    if (normal === null || plus === null) {
+      if (total !== null) return false;
+    } else if (total !== (normal as number) + (plus as number)) return false;
+  }
   const formIds = new Set<number>();
   return (
     (v.talents === null ||

@@ -115,3 +115,16 @@ flask --app app db heads
 不正IDは400、DBエラーは500です。エラー詳細は公開しません。詳細画面はこのAPIを使用し、`/characters/:characterId` でキャラクターを選択します。
 
 SQL02の進化条件は指定により `NULL AS required_level`・`NULL AS required_stage_id` としています。必要レベル・ステージ条件は未提供となりますが、進化素材はSQL06から取得します。2026-11-04にcharacter_id=138でHTTP 200、4形態、第3形態の素材5件・第4形態の素材4件を確認し、レスポンスがフロントのDTO検証に通ることも確認しました。DB定義は変更していません。
+
+
+## キャラクターレベル上限SQLパッチ（2026-12-12）
+
+`backend/migrations/patches/20261212_character_level_limits.sql` は既存の外部管理業務テーブル向けの手動SQLパッチ。
+業務モデル・既存Alembic revisionがないため、自動生成や起動時適用は行わない。
+開発・本番で同じSQLを使用し、接続先DBを選択してアプリ配備前に適用する。MariaDBの `ADD COLUMN IF NOT EXISTS` により片方追加済み・再実行にも対応する。既存SMALLINTは `MODIFY COLUMN` でINTへ拡張する。
+適用前にバックアップと `SHOW COLUMNS FROM characters` で既存カラムの型・制約を確認する。
+適用後は `SHOW COLUMNS FROM characters` で両カラムがINT・NULL許容・DEFAULT NULLであることを確認する。
+既存レコードの例外設定・一括更新は実施しない。開発・本番DBへの実適用は今回未実施。
+DDLは暗黙コミットされるため、トランザクションによる一括復旧を前提にしない。
+ロールバック時は先に旧アプリへ戻す。追加カラムは残しても旧APIには影響しない。
+例外値を登録した後のDROPは情報を失うため、復旧用の自動DROPは用意しない。

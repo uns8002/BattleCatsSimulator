@@ -87,7 +87,13 @@ export interface CharacterFormDto {
   effects: EffectDto[] | null;
   abilities: AbilityDto[] | null;
 }
+export interface LevelLimits {
+  max_level: number | null;
+  max_plus: number | null;
+  max_total_level: number | null;
+}
 export interface CharacterDetailDto {
+  level_limits?: LevelLimits;
   effect_target_master?: EffectTargetMasterDto[];
   character_id: number;
   character_name: string;
