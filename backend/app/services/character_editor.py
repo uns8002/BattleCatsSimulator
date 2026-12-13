@@ -7,7 +7,7 @@ from sqlalchemy import MetaData, Table, select, update, insert
 from ..extensions import db
 from .editor_validation import EditorValidationError, FIELD_LABELS, row_context
 
-STATS = 'form_name form_short_name hp attack_power knockbacks movement_speed attack_range attack_frequency_frames attack_startup_frames respawn_frames production_cost description_body'.split()
+STATS = 'form_number form_name form_short_name hp attack_power knockbacks movement_speed attack_range attack_frequency_frames attack_startup_frames respawn_frames production_cost description_body'.split()
 SPECS = {
     'characters': ('基本情報', 'character_id', ['character_name', 'character_short_name', 'max_level', 'max_plus']),
     'forms': ('形態・ステータス', 'form_id', STATS),
@@ -91,11 +91,12 @@ def document(connection, ts, character_id):
             if isinstance(record.get('parameter_values'), str):
                 record['parameter_values'] = json.loads(record['parameter_values'])
             records.append(record)
-        sections.append({'key': name, 'label': label, 'can_add': name not in ('characters', 'forms'),
+        sections.append({'key': name, 'label': label, 'can_add': name != 'characters',
                          'fields': [{'key': k, 'nullable': ts[name].c[k].nullable,
                                      'number': 'INT' in str(ts[name].c[k].type).upper(),
                                      'max_length': getattr(ts[name].c[k].type, 'length', None),
-                                     **(level_field_bounds(k, ts[name].c[k]) if name == 'characters' else {})} for k in fields], 'rows': records})
+                                     **(level_field_bounds(k, ts[name].c[k]) if name == 'characters' else {}),
+                                     **({'min': 1, 'max': 32767 if 'SMALLINT' in str(ts[name].c[k].type).upper() else 2147483647, 'nullable': False} if k == 'form_number' else {})} for k in fields], 'rows': records})
     return {'character_id': character_id, 'name': rows['characters'][0]['character_name'], 'version': version(rows), 'sections': sections, 'options': options(connection, ts, rows)}
 
 
@@ -163,6 +164,9 @@ def save_editor(character_id, payload):
             raise Conflict('他の更新が反映されています。再読み込みしてから編集してください。')
         choices = options(connection, ts, original)
         plans = []
+        # Include inactive/deleted forms: their unique numbers remain reserved.
+        form_numbers = set(connection.execute(select(ts['forms'].c.form_number).where(
+            ts['forms'].c.character_id == character_id)).scalars())
         for name, (section_label, pk, fields) in SPECS.items():
             incoming = payload['sections'][name]
             if not isinstance(incoming, list) or len(incoming) > 500:
@@ -186,8 +190,19 @@ def save_editor(character_id, payload):
                     rid = row['id']
                     if rid is not None and (type(rid) is not int or rid not in old or rid in seen):
                         raise EditorValidationError('他のキャラクターの行、または重複行は保存できません。')
-                    if rid is None and name in ('characters', 'forms'):
-                        raise EditorValidationError('基本情報・形態は新規追加できません。')
+                    if rid is None and name == 'characters':
+                        raise EditorValidationError('基本情報は新規追加できません。')
+                    if name == 'forms':
+                        number = row['form_number']
+                        maximum = 32767 if 'SMALLINT' in str(ts[name].c.form_number.type).upper() else 2147483647
+                        if type(number) is not int or not 1 <= number <= maximum:
+                            raise EditorValidationError(f'1〜{maximum}の整数を入力してください。', 'form_number')
+                        if rid is not None and number != old[rid]['form_number']:
+                            raise EditorValidationError('保存済みの形態番号は変更できません。', 'form_number')
+                        if rid is None:
+                            if number in form_numbers:
+                                raise EditorValidationError('この形態番号は既に使われています。別の番号を指定してください。', 'form_number')
+                            form_numbers.add(number)
                     seen.add(rid)
                     values = {k: row[k] for k in fields}
                     if rid is not None:

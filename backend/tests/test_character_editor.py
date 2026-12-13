@@ -33,7 +33,7 @@ def editor(app):
         metadata.create_all(db.engine)
         with db.engine.begin() as c:
             c.execute(insert(ts['characters']), [{'character_id': 1, 'character_name': '猫', 'is_deleted': '0'}, {'character_id': 2, 'character_name': '別の猫', 'is_deleted': '0'}])
-            c.execute(insert(ts['forms']), {'form_id': 10, 'character_id': 1, 'form_name': '第3形態', 'hp': 100, 'is_active': '1', 'is_deleted': '0'})
+            c.execute(insert(ts['forms']), {'form_id': 10, 'character_id': 1, 'form_name': '第3形態', 'form_number': 3, 'hp': 100, 'is_active': '1', 'is_deleted': '0'})
             c.execute(insert(ts['abilities']), {'ability_id': 5, 'ability_name': '能力', 'is_deleted': '0', 'parameter_schema': json.dumps({'rate': {'type': 'integer', 'unit': '%'}})})
             c.execute(insert(ts['category_values']), {'group_id': '004', 'value_id': '001', 'value_name': '本能', 'is_deleted': '0'})
         yield ts
@@ -379,3 +379,66 @@ def test_talent_coefficient_metadata_is_validated(extra, reason):
     with pytest.raises(ValueError, match=reason):
         validate_parameters({'action': 'add', 'rate': {'base': 0, 'step': 2, **extra}},
                             {'rate': {'name': '発動確率', 'type': 'integer'}}, True)
+
+
+def test_add_multiple_forms_and_configure_ability(editor):
+    doc = get_editor(1)
+    assert next(s for s in doc['sections'] if s['key'] == 'forms')['can_add']
+    data = payload(doc)
+    template = data['sections']['forms'][0]
+    for number in (4, 5, 8):
+        data['sections']['forms'].append({**template, 'id': None, 'form_number': number,
+                                         'form_name': f'形態{number}', 'hp': number * 100})
+    saved = save_editor(1, data)
+    forms = payload(saved)['sections']['forms']
+    assert [r['form_number'] for r in forms] == [3, 4, 5, 8]
+    assert len({r['id'] for r in forms}) == 4
+    assert all(r['id'] is not None for r in forms)
+    assert saved['options']['form_id'][-1] == {'value': forms[-1]['id'], 'label': '形態8'}
+    data = payload(saved)
+    data['sections']['form_abilities'].append({'id': None, 'form_id': forms[-1]['id'],
+                                             'ability_id': 5, 'parameter_values': {'rate': 20}})
+    save_editor(1, data)
+    with db.engine.connect() as c:
+        row = c.execute(select(editor['forms']).where(editor['forms'].c.form_id == forms[-1]['id'])).mappings().one()
+        assert row['character_id'] == 1
+        assert row['is_active'] == '1' and row['is_deleted'] == '0'
+        assert row['created_by'] == 'character-editor'
+    assert len(payload(get_editor(2))['sections']['forms']) == 0
+
+
+@pytest.mark.parametrize('number', [0, -1, 1.5, True, None, '4', 2147483648, 3])
+def test_invalid_new_form_rolls_back(editor, number):
+    data = payload(get_editor(1))
+    data['sections']['characters'][0]['character_name'] = '変更'
+    data['sections']['forms'].append({**data['sections']['forms'][0], 'id': None, 'form_number': number})
+    with pytest.raises(ValueError, match='形態番号'):
+        save_editor(1, data)
+    assert get_editor(1)['name'] == '猫'
+    assert len(payload(get_editor(1))['sections']['forms']) == 1
+
+
+def test_duplicate_new_and_reserved_form_numbers(editor):
+    data = payload(get_editor(1))
+    new = {**data['sections']['forms'][0], 'id': None, 'form_number': 4}
+    data['sections']['forms'].extend([new, dict(new)])
+    with pytest.raises(ValueError, match='既に使われています'):
+        save_editor(1, data)
+    with db.engine.begin() as c:
+        c.execute(insert(editor['forms']), {'character_id': 1, 'form_number': 4,
+                  'form_name': '削除済み', 'is_deleted': '1', 'is_active': '0'})
+    data = payload(get_editor(1))
+    data['sections']['forms'].append(new)
+    with pytest.raises(ValueError, match='既に使われています'):
+        save_editor(1, data)
+
+
+def test_existing_form_cannot_be_renumbered_or_deleted(editor):
+    data = payload(get_editor(1))
+    data['sections']['forms'][0]['form_number'] = 4
+    with pytest.raises(ValueError, match='変更できません'):
+        save_editor(1, data)
+    data = payload(get_editor(1))
+    data['sections']['forms'] = []
+    with pytest.raises(ValueError, match='削除できません'):
+        save_editor(1, data)

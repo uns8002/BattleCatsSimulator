@@ -27,6 +27,7 @@ const labels: Record<string, string> = {
   character_short_name: '略称',
   max_level: '通常レベル上限',
   max_plus: 'プラス値上限',
+  form_number: '形態番号',
   form_name: '形態名',
   form_short_name: '形態の略称',
   hp: '体力',
@@ -188,6 +189,11 @@ export function CharacterEditPage() {
                 レベル上限は空欄にするとレアリティの既定値を使います。通常レベル上限は1以上、プラス値上限は0以上の整数で指定します。プラス値上限の0は「プラス値なし」です。
               </p>
             )}
+            {section.key === 'forms' && (
+              <p className="muted">
+                形態番号は1以上の整数です。新しい形態の対象属性・効果・特殊能力は、形態を保存してから設定できます。
+              </p>
+            )}
             {!section.rows.length && <p className="muted">登録はありません。</p>}
             {section.rows.map((row, ri) => (
               <fieldset className="editor-row" key={`${section.key}-${ri}`}>
@@ -248,6 +254,7 @@ export function CharacterEditPage() {
                             />
                           ) : (
                             <input
+                              readOnly={field.key === 'form_number' && row.id !== null}
                               type={field.number ? 'number' : 'text'}
                               min={field.number ? (field.min ?? 0) : undefined}
                               max={field.max}
@@ -403,7 +410,7 @@ export function CharacterEditPage() {
                       </div>
                     );
                   })()}
-                {section.can_add && (
+                {section.can_add && (section.key !== 'forms' || row.id === null) && (
                   <button
                     type="button"
                     onClick={() => {
@@ -435,11 +442,13 @@ export function CharacterEditPage() {
                     ...Object.fromEntries(
                       section.fields.map((f) => [
                         f.key,
-                        f.key === 'parameter_values'
-                          ? section.key.endsWith('_talents')
-                            ? { action: 'add' }
-                            : {}
-                          : null,
+                        f.key === 'form_number'
+                          ? Math.max(0, ...section.rows.map((r) => Number(r.form_number) || 0)) + 1
+                          : f.key === 'parameter_values'
+                            ? section.key.endsWith('_talents')
+                              ? { action: 'add' }
+                              : {}
+                            : null,
                       ]),
                     ),
                   };
@@ -451,7 +460,7 @@ export function CharacterEditPage() {
                   });
                 }}
               >
-                ＋ 項目を追加
+                {section.key === 'forms' ? '＋ 形態を追加' : '＋ 項目を追加'}
               </button>
             )}
           </section>
