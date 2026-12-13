@@ -5,6 +5,7 @@ import math
 from datetime import datetime, timezone
 from sqlalchemy import MetaData, Table, select, update, insert
 from ..extensions import db
+from .editor_validation import EditorValidationError, FIELD_LABELS, row_context
 
 STATS = 'form_name form_short_name hp attack_power knockbacks movement_speed attack_range attack_frequency_frames attack_startup_frames respawn_frames production_cost description_body'.split()
 SPECS = {
@@ -109,34 +110,52 @@ def validate_parameters(values, schema, talent):
     # 限定対象は数値係数ではない。未設定の旧データは空配列相当。
     if isinstance(values, dict) and 'target_override' in schema:
         values = {**values, 'target_override': [] if values.get('target_override') is None else values['target_override']}
-    if not isinstance(values, dict) or set(values) != set(schema) | ({'action'} if talent else set()):
-        raise ValueError('パラメータの項目がマスタ定義と一致しません。')
+    expected = set(schema) | ({'action'} if talent else set())
+    if not isinstance(values, dict):
+        raise EditorValidationError('パラメータを入力してください。', 'パラメータ')
+    if set(values) != expected:
+        missing = [schema.get(k, {}).get('name', '適用方法' if k == 'action' else k) for k in sorted(expected - set(values))]
+        extra = sorted(set(values) - expected)
+        details = []
+        if missing:
+            details.append('未入力の項目: ' + '、'.join(missing))
+        if extra:
+            details.append('マスタにない項目: ' + '、'.join(extra))
+        raise EditorValidationError('。'.join(details) + '。編集欄で項目を確認してください。', 'パラメータ')
     if talent and values['action'] not in ('add', 'enhance'):
-        raise ValueError('本能の適用方法が不正です。')
+        raise EditorValidationError('「追加」または「強化」を選択してください。', '適用方法')
     for key, definition in schema.items():
         value = values[key]
+        label = definition.get('name') or key
         if key == 'target_override':
             if not isinstance(value, list) or any(type(v) is not int for v in value):
-                raise ValueError('限定効果対象は整数IDの配列で指定してください。')
+                raise EditorValidationError('対象属性を一覧から選択してください。', '限定効果対象')
             continue
         if talent:
-            if not isinstance(value, dict) or set(value) != {'base', 'step'}:
-                raise ValueError('本能は基準値とレベル増分を指定してください。')
+            if not isinstance(value, dict) or not {'base', 'step'} <= set(value):
+                raise EditorValidationError('基準値とレベル増分の両方を入力してください。', label)
+            extra = set(value) - {'base', 'step', 'rounding'}
+            if extra:
+                raise EditorValidationError('未対応の設定項目: ' + '、'.join(sorted(extra)) + '。', label)
+            # 既存の収集データが持つ丸め指定を許可し、保存時もそのまま保持する。
+            if 'rounding' in value and value['rounding'] != 'half_up':
+                raise EditorValidationError('丸め指定はhalf_up（四捨五入）のみ対応しています。', label)
             numbers = [value['base'], value['step']]
         else:
             numbers = [value]
-        if any(type(n) not in (int, float) or not math.isfinite(n) for n in numbers):
-            raise ValueError('パラメータは有限の数値で入力してください。')
+        for part, number in zip(('基準値', 'レベル増分') if talent else ('値',), numbers):
+            if type(number) not in (int, float) or not math.isfinite(number):
+                raise EditorValidationError('有限の数値を入力してください。', f'{label} / {part}')
         if definition.get('type') not in ('integer', 'number'):
-            raise ValueError('未対応のパラメータ型です。')
+            raise EditorValidationError('マスタの型定義が未対応です。管理者に確認してください。', label)
         # Fractional coefficients are valid; some existing talents round interpolated values.
         if not talent and definition.get('type') == 'integer' and int(value) != value:
-            raise ValueError('整数パラメータに小数は指定できません。')
+            raise EditorValidationError('整数で入力してください（小数は指定できません）。', label)
 
 
 def save_editor(character_id, payload):
     if not isinstance(payload, dict) or set(payload) != {'version', 'sections'} or not isinstance(payload['sections'], dict) or set(payload['sections']) != set(SPECS):
-        raise ValueError('保存データの形式が不正です。')
+        raise EditorValidationError('保存データの形式が不正です。')
     with db.engine.begin() as connection:
         ts = tables(connection)
         original = snapshot(connection, ts, character_id, lock=True)
@@ -144,66 +163,83 @@ def save_editor(character_id, payload):
             raise Conflict('他の更新が反映されています。再読み込みしてから編集してください。')
         choices = options(connection, ts, original)
         plans = []
-        for name, (_, pk, fields) in SPECS.items():
+        for name, (section_label, pk, fields) in SPECS.items():
             incoming = payload['sections'][name]
             if not isinstance(incoming, list) or len(incoming) > 500:
-                raise ValueError('編集行数が不正です。')
+                raise EditorValidationError(f'{section_label}: 編集項目は500行以内の一覧で送信してください。')
             old = {r[pk]: r for r in original[name]}
             seen = set()
-            for row in incoming:
-                if not isinstance(row, dict) or set(row) != {'id', *fields}:
-                    raise ValueError('編集項目が不正です。')
-                rid = row['id']
-                if rid is not None and (type(rid) is not int or rid not in old or rid in seen):
-                    raise ValueError('他のキャラクターの行、または重複行は保存できません。')
-                if rid is None and name in ('characters', 'forms'):
-                    raise ValueError('基本情報・形態は新規追加できません。')
-                seen.add(rid)
-                values = {k: row[k] for k in fields}
-                if rid is not None:
-                    previous = {k: old[rid][k] for k in fields}
-                    if isinstance(previous.get('parameter_values'), str):
-                        previous['parameter_values'] = json.loads(previous['parameter_values'])
-                    # Preserve untouched rows, including legacy parameter shapes.
-                    if encode(values) == encode(previous):
+            for index, row in enumerate(incoming):
+                try:
+                    if not isinstance(row, dict):
+                        raise EditorValidationError('編集行の形式が不正です。再読み込みしてください。')
+                    expected = {'id', *fields}
+                    if set(row) != expected:
+                        missing = [FIELD_LABELS.get(k, k) for k in sorted(expected - set(row))]
+                        extra = [FIELD_LABELS.get(k, k) for k in sorted(set(row) - expected)]
+                        details = []
+                        if missing:
+                            details.append('不足している項目: ' + '、'.join(missing))
+                        if extra:
+                            details.append('保存対象外の項目: ' + '、'.join(extra))
+                        raise EditorValidationError('。'.join(details) + '。画面を再読み込みして確認してください。')
+                    rid = row['id']
+                    if rid is not None and (type(rid) is not int or rid not in old or rid in seen):
+                        raise EditorValidationError('他のキャラクターの行、または重複行は保存できません。')
+                    if rid is None and name in ('characters', 'forms'):
+                        raise EditorValidationError('基本情報・形態は新規追加できません。')
+                    seen.add(rid)
+                    values = {k: row[k] for k in fields}
+                    if rid is not None:
+                        previous = {k: old[rid][k] for k in fields}
+                        if isinstance(previous.get('parameter_values'), str):
+                            previous['parameter_values'] = json.loads(previous['parameter_values'])
+                        # Preserve untouched rows, including legacy parameter shapes.
+                        if encode(values) == encode(previous):
+                            continue
+                    for key, value in values.items():
+                        col = ts[name].c[key]
+                        if key == 'parameter_values':
+                            continue
+                        if value is None:
+                            if not col.nullable:
+                                raise EditorValidationError('入力が必要です。', key)
+                        elif name == 'characters' and key in ('max_level', 'max_plus'):
+                            bounds = level_field_bounds(key, col)
+                            if type(value) is not int or not bounds['min'] <= value <= bounds['max']:
+                                raise EditorValidationError(f"{bounds['min']}〜{bounds['max']}の整数を入力してください。空欄はレアリティの既定値を使います。", key)
+                        elif key in choices:
+                            if not any(type(value) is type(o['value']) and value == o['value'] for o in choices[key]):
+                                raise EditorValidationError('選択した値がマスタに存在しません。一覧から選び直してください。', key)
+                        elif 'INT' in str(col.type).upper():
+                            if type(value) is not int or not 0 <= value <= 2147483647:
+                                raise EditorValidationError('0〜2147483647の整数を入力してください。', key)
+                        elif not isinstance(value, str) or (not col.nullable and not value.strip()) or len(value) > (getattr(col.type, 'length', None) or 65535):
+                            raise EditorValidationError(f"文字列で入力してください。必須項目は空欄にできません。最大{getattr(col.type, 'length', None) or 65535}文字です。", key)
+                    if 'parameter_values' in fields:
+                        master_key = 'ability_id' if 'ability_id' in fields else 'effect_id'
+                        master = next(o for o in choices[master_key] if o['value'] == row[master_key])
+                        validate_parameters(values['parameter_values'], master['schema'], 'talent_type' in fields)
+                        if 'target_override' in master['schema']:
+                            parameters = values['parameter_values']
+                            targets = parameters.get('target_override') or []
+                            allowed = {option['value'] for option in choices['effect_target_id']}
+                            if any(target not in allowed for target in targets):
+                                raise EditorValidationError('選択した対象がマスタに存在しません。選び直してください。', '限定効果対象')
+                            values['parameter_values'] = {**parameters, 'target_override': list(dict.fromkeys(targets))}
+                        values['parameter_values'] = encode(values['parameter_values']) if values['parameter_values'] is not None else None
+                    if rid is not None and all(values[k] == old[rid][k] for k in fields):
                         continue
-                for key, value in values.items():
-                    col = ts[name].c[key]
-                    if key == 'parameter_values':
-                        continue
-                    if value is None:
-                        if not col.nullable:
-                            raise ValueError(f'{key}は必須です。')
-                    elif name == 'characters' and key in ('max_level', 'max_plus'):
-                        bounds = level_field_bounds(key, col)
-                        if type(value) is not int or not bounds['min'] <= value <= bounds['max']:
-                            raise ValueError(f'{key}の値が有効範囲の整数ではありません。')
-                    elif key in choices:
-                        if not any(type(value) is type(o['value']) and value == o['value'] for o in choices[key]):
-                            raise ValueError(f'{key}がマスタに存在しません。')
-                    elif 'INT' in str(col.type).upper():
-                        if type(value) is not int or not 0 <= value <= 2147483647:
-                            raise ValueError(f'{key}は0以上の整数で入力してください。')
-                    elif not isinstance(value, str) or (not col.nullable and not value.strip()) or len(value) > (getattr(col.type, 'length', None) or 65535):
-                        raise ValueError(f'{key}の文字数または形式が不正です。')
-                if 'parameter_values' in fields:
-                    master_key = 'ability_id' if 'ability_id' in fields else 'effect_id'
-                    master = next(o for o in choices[master_key] if o['value'] == row[master_key])
-                    validate_parameters(values['parameter_values'], master['schema'], 'talent_type' in fields)
-                    if 'target_override' in master['schema']:
-                        parameters = values['parameter_values']
-                        targets = parameters.get('target_override') or []
-                        allowed = {option['value'] for option in choices['effect_target_id']}
-                        if any(target not in allowed for target in targets):
-                            raise ValueError('限定効果対象がマスタに存在しません。')
-                        values['parameter_values'] = {**parameters, 'target_override': list(dict.fromkeys(targets))}
-                    values['parameter_values'] = encode(values['parameter_values']) if values['parameter_values'] is not None else None
-                if rid is not None and all(values[k] == old[rid][k] for k in fields):
-                    continue
-                plans.append((name, rid, values))
+                    plans.append((name, rid, values))
+                except EditorValidationError as exc:
+                    context = row_context(section_label, index, row, choices)
+                    field = FIELD_LABELS.get(exc.field, exc.field)
+                    if field:
+                        context += ' / ' + field
+                    raise EditorValidationError(f'{context}: {exc}', exc.field) from None
             removed = set(old) - seen
             if removed and name in ('characters', 'forms'):
-                raise ValueError('基本情報・形態は削除できません。')
+                raise EditorValidationError(f'{section_label}: 基本情報・形態は削除できません。')
             plans.extend((name, rid, {'is_deleted': '1'}) for rid in removed)
         now = datetime.now(timezone.utc).replace(tzinfo=None)
         for name, rid, values in plans:

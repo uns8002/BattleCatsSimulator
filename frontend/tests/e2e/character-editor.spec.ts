@@ -94,3 +94,47 @@ for (const width of [390, 1280]) {
     });
   });
 }
+
+test('API validation message identifies the field and preserves edits', async ({ page }) => {
+  await page.route('**/api/admin/session', (route) =>
+    route.fulfill({
+      json: {
+        can_edit: true,
+        authenticated: false,
+        available: false,
+        local: true,
+      },
+    }),
+  );
+  const error =
+    '形態・ステータス / 1行目 / ちびネコフィッシュ / 体力: 0〜2147483647の整数を入力してください。';
+  await page.route('**/api/characters/212/editor', (route) =>
+    route.request().method() === 'PUT'
+      ? route.fulfill({ status: 400, json: { error } })
+      : route.fulfill({
+          json: {
+            character_id: 212,
+            name: 'ちびネコフィッシュ',
+            version: 'test',
+            options: {},
+            sections: [
+              {
+                key: 'forms',
+                label: '形態・ステータス',
+                can_add: false,
+                fields: [{ key: 'hp', nullable: true, number: true, max_length: null }],
+                rows: [{ id: 1, hp: 40 }],
+              },
+            ],
+          },
+        }),
+  );
+  await page.goto('/characters/212/edit');
+  const hp = page.getByRole('spinbutton', { name: '体力', exact: true });
+  // HTML側に上限の指定がない項目でもAPIの検証理由を表示する。
+  await hp.fill('2147483648');
+  await page.getByRole('button', { name: '変更を保存', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveText(error);
+  await expect(hp).toHaveValue('2147483648');
+  await expect(page.getByText('未保存の変更があります。', { exact: true })).toBeVisible();
+});

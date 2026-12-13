@@ -273,3 +273,109 @@ def test_smallint_level_bound_is_used_for_display_and_save(editor, monkeypatch):
         data['sections']['characters'][0][key] = 32768
         with pytest.raises(ValueError):
             save_editor(1, data)
+
+
+@pytest.mark.parametrize('code', [1142, 1406, 'private database message'])
+def test_editor_database_log_only_contains_safe_diagnostics(client, editor, monkeypatch, caplog, code):
+    from sqlalchemy.exc import OperationalError
+    from app.services import character_editor
+
+    def fail(*args):
+        raise OperationalError('private SQL', {'password': 'private password'}, Exception(code, 'private connection'))
+
+    monkeypatch.setattr(character_editor, 'save_editor', fail)
+    response = client.put('/api/characters/1/editor', json={}, headers={'X-Character-Editor': '1'})
+    assert response.status_code == 500
+    assert response.get_json() == {'error': '保存・取得に失敗しました。変更は保存されていません。'}
+    assert 'OperationalError' in caplog.text
+    assert f"code={code if type(code) is int else None}" in caplog.text
+    assert 'method=PUT, character_id=1' in caplog.text
+    assert 'private' not in caplog.text
+    assert 'password' not in caplog.text
+
+
+def test_api_validation_identifies_form_and_field_and_rolls_back(client, editor):
+    data = payload(get_editor(1))
+    data['sections']['characters'][0]['max_plus'] = 60
+    data['sections']['forms'][0]['hp'] = -1
+    response = client.put('/api/characters/1/editor', json=data, headers={'X-Character-Editor': '1'})
+    assert response.status_code == 400
+    assert response.get_json()['error'] == '形態・ステータス / 1行目 / 第3形態 / 体力: 0〜2147483647の整数を入力してください。'
+    assert payload(get_editor(1))['sections']['characters'][0]['max_plus'] is None
+
+
+@pytest.mark.parametrize('values,detail', [
+    ({'action': 'add', 'rate': {'base': 0, 'step': None}}, '発動確率 / レベル増分: 有限の数値'),
+    ({'action': 'add', 'rate': {'base': None, 'step': 1}}, '発動確率 / 基準値: 有限の数値'),
+    ({'action': 'add'}, '未入力の項目: 発動確率'),
+    ({'action': 'add', 'rate': {'base': 0, 'step': 1}, 'legacy': 10}, 'マスタにない項目: legacy'),
+    ({'action': 'wrong', 'rate': {'base': 0, 'step': 1}}, '適用方法: 「追加」または「強化」'),
+])
+def test_api_validation_identifies_talent_and_parameter(client, editor, values, detail):
+    from sqlalchemy import update
+    with db.engine.begin() as c:
+        c.execute(update(editor['abilities']).where(editor['abilities'].c.ability_id == 5).values(
+            ability_name='クリティカル', parameter_schema=json.dumps({'rate': {'name': '発動確率', 'type': 'integer'}})))
+    data = payload(get_editor(1))
+    data['sections']['form_ability_talents'].append({'id': None, 'ability_id': 5,
+        'talent_type': '001', 'np_id': None, 'attack_order': None, 'parameter_values': values})
+    response = client.put('/api/characters/1/editor', json=data, headers={'X-Character-Editor': '1'})
+    assert response.status_code == 400
+    error = response.get_json()['error']
+    assert '本能の特殊能力 / 1行目 / クリティカル' in error
+    assert detail in error
+    assert payload(get_editor(1))['sections']['form_ability_talents'] == []
+
+
+def test_api_validation_identifies_missing_selection_and_required_field(client, editor):
+    for field, value, label, reason in [('ability_id', 999, '特殊能力', '選び直して'),
+                                       ('form_id', None, '対象形態', '入力が必要')]:
+        data = payload(get_editor(1))
+        row = {'id': None, 'form_id': 10, 'ability_id': 5, 'parameter_values': {'rate': 20}}
+        row[field] = value
+        data['sections']['form_abilities'].append(row)
+        response = client.put('/api/characters/1/editor', json=data, headers={'X-Character-Editor': '1'})
+        assert response.status_code == 400
+        assert label in response.get_json()['error']
+        assert reason in response.get_json()['error']
+
+
+def test_unexpected_value_error_does_not_expose_internal_details(client, editor, monkeypatch):
+    from app.services import character_editor
+    def fail(*args):
+        raise ValueError('private connection credentials')
+    monkeypatch.setattr(character_editor, 'save_editor', fail)
+    response = client.put('/api/characters/1/editor', json={}, headers={'X-Character-Editor': '1'})
+    assert response.status_code == 400
+    assert 'private' not in response.get_json()['error']
+
+
+def test_existing_talent_rounding_is_preserved_when_editing(client, editor):
+    from sqlalchemy import update
+    schema = {'activation_rate_percent': {'name': '発動確率', 'type': 'integer'},
+              'wave_level': {'name': '波動レベル', 'type': 'integer'}}
+    values = {'action': 'add', 'activation_rate_percent': {'base': 0.0, 'step': 2.0, 'rounding': 'half_up'},
+              'wave_level': {'base': 2, 'step': 0}}
+    with db.engine.begin() as c:
+        c.execute(update(editor['abilities']).where(editor['abilities'].c.ability_id == 5).values(
+            ability_name='波動攻撃', parameter_schema=json.dumps(schema)))
+        c.execute(insert(editor['form_ability_talents']), {'character_id': 1, 'ability_id': 5,
+            'talent_type': '001', 'parameter_values': json.dumps(values), 'is_active': '1', 'is_deleted': '0'})
+    data = payload(get_editor(1))
+    data['sections']['form_ability_talents'][0]['parameter_values']['activation_rate_percent']['step'] = 3
+    response = client.put('/api/characters/1/editor', json=data, headers={'X-Character-Editor': '1'})
+    assert response.status_code == 200
+    saved = payload(get_editor(1))['sections']['form_ability_talents'][0]['parameter_values']
+    assert saved['activation_rate_percent'] == {'base': 0.0, 'step': 3, 'rounding': 'half_up'}
+    assert saved['wave_level'] == values['wave_level']
+
+
+@pytest.mark.parametrize('extra,reason', [
+    ({'rounding': 'floor'}, '丸め指定'), ({'rounding': None}, '丸め指定'),
+    ({'unexpected': 1}, '未対応の設定項目'),
+])
+def test_talent_coefficient_metadata_is_validated(extra, reason):
+    from app.services.character_editor import validate_parameters
+    with pytest.raises(ValueError, match=reason):
+        validate_parameters({'action': 'add', 'rate': {'base': 0, 'step': 2, **extra}},
+                            {'rate': {'name': '発動確率', 'type': 'integer'}}, True)
