@@ -57,13 +57,18 @@ def get_character_detail(character_id):
         character['forms'] = fetch_rows(connection, 2, character_id)
         forms = {form['form_id']: form for form in character['forms']}
         for form in forms.values():
-            for key in ('effect_targets', 'effects', 'abilities', 'materials'):
+            for key in ('effect_targets', 'effects', 'abilities', 'materials', 'combos'):
                 form[key] = []
         character['talents'] = {'effect_targets': [], 'effects': [], 'abilities': []}
+        combo_members = {}
+        for member in fetch_rows(connection, 12, character_id):
+            combo_id = member.pop('form_combo_id')
+            combo_members.setdefault(combo_id, []).append(member)
         for number, key in ((3, 'effect_targets'), (4, 'effects'), (5, 'abilities'),
-                            (6, 'materials'), (7, 'effect_targets'), (8, 'effects'), (9, 'abilities')):
+                            (6, 'materials'), (7, 'effect_targets'), (8, 'effects'), (9, 'abilities'),
+                            (11, 'combos')):
             for item in fetch_rows(connection, number, character_id):
-                if number >= 7:
+                if 7 <= number <= 9:
                     # SQLのtalent_idを既存詳細DTOの関連ID名にも対応させる。
                     kind = {7: 'effect_target', 8: 'effect', 9: 'ability'}[number]
                     item[f'form_{kind}_talent_id'] = item['talent_id']
@@ -79,6 +84,8 @@ def get_character_detail(character_id):
                     item.setdefault('parameter_values', None)
                     character['talents'][key].append(item)
                 else:
+                    if key == 'combos':
+                        item['members'] = combo_members.get(item['form_combo_id'], [])
                     form_id = item.pop('form_id')
                     if form_id not in forms:
                         raise ValueError(f'SQL{number:02}: 取得形態にない関連データがあります')

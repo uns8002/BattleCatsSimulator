@@ -144,4 +144,46 @@ FROM effect_targets
 WHERE is_deleted = 0
 ORDER BY effect_target_id;
 """),
+    11: text("""
+SELECT f.form_id, fc.form_combo_id, fc.form_combo_name,
+       c.combo_id, c.combo_name, c.combo_short_name, c.parameter_values, fc.effect_size
+FROM forms f
+JOIN form_combo fc ON EXISTS (
+    SELECT 1 FROM forms required_form
+    WHERE required_form.form_id IN
+        (fc.form_id_1, fc.form_id_2, fc.form_id_3, fc.form_id_4, fc.form_id_5)
+      AND required_form.character_id = f.character_id
+      AND required_form.form_number <= f.form_number
+      AND required_form.is_active = '1' AND required_form.is_deleted = '0'
+)
+JOIN combo c ON c.combo_id = fc.combo_id AND c.is_deleted = '0'
+WHERE f.character_id = :character_id AND f.is_active = '1' AND f.is_deleted = '0'
+  AND fc.is_deleted = '0'
+ORDER BY f.form_id, fc.form_combo_id;
+"""),
+    12: text("""
+SELECT fc.form_combo_id, slots.slot_number, m.form_id, m.character_id, m.form_name,
+       ia.storage_key AS image_url
+FROM form_combo fc
+JOIN (SELECT 1 AS slot_number UNION ALL SELECT 2 UNION ALL SELECT 3
+      UNION ALL SELECT 4 UNION ALL SELECT 5) slots ON 1 = 1
+JOIN forms m ON m.form_id = CASE slots.slot_number
+    WHEN 1 THEN fc.form_id_1 WHEN 2 THEN fc.form_id_2 WHEN 3 THEN fc.form_id_3
+    WHEN 4 THEN fc.form_id_4 WHEN 5 THEN fc.form_id_5 END
+    AND m.is_deleted = '0' AND m.is_active = '1'
+LEFT JOIN image_assets ia ON ia.image_id = m.image_id AND ia.is_deleted = '0'
+WHERE fc.is_deleted = '0' AND EXISTS (
+    SELECT 1 FROM forms f
+    WHERE f.character_id = :character_id AND f.is_active = '1' AND f.is_deleted = '0'
+      AND EXISTS (
+          SELECT 1 FROM forms required_form
+          WHERE required_form.form_id IN
+              (fc.form_id_1, fc.form_id_2, fc.form_id_3, fc.form_id_4, fc.form_id_5)
+            AND required_form.character_id = f.character_id
+            AND required_form.form_number <= f.form_number
+            AND required_form.is_active = '1' AND required_form.is_deleted = '0'
+      )
+)
+ORDER BY fc.form_combo_id, slots.slot_number;
+"""),
 }

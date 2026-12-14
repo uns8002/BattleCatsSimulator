@@ -92,6 +92,30 @@ export function isCharacterDto(v: unknown): v is CharacterDetailDto {
         ].every((k) => nullableNumber(f[k])) &&
         ['image_url', 'description_body', 'game_version_name'].every((k) => nullableText(f[k])) &&
         (f.form_short_name === undefined || nullableText(f.form_short_name)) &&
+        (f.combos === undefined ||
+          (Array.isArray(f.combos) &&
+            f.combos.every(
+              (c) =>
+                object(c) &&
+                id(c.form_combo_id) &&
+                text(c.form_combo_name) &&
+                id(c.combo_id) &&
+                text(c.combo_name) &&
+                nullableText(c.combo_short_name) &&
+                parameter(c.parameter_values) &&
+                Array.isArray(c.members) &&
+                c.members.every(
+                  (m) =>
+                    object(m) &&
+                    id(m.slot_number) &&
+                    id(m.character_id) &&
+                    (m.slot_number as number) <= 5 &&
+                    id(m.form_id) &&
+                    text(m.form_name) &&
+                    nullableText(m.image_url),
+                ) &&
+                ['001', '002', '003'].includes(c.effect_size as string),
+            ))) &&
         nullableNumber(f.required_level) &&
         (f.required_stage_id === null || id(f.required_stage_id)) &&
         list(

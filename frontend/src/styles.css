@@ -728,9 +728,49 @@ h3 {
 .talent-row .talent {
   color: #d88400;
 }
+.combo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.combo-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin-bottom: 0;
+}
+.combo-name {
+  font-size: 10px;
+}
+.combo-effect {
+  font-size: 10px;
+  color: var(--talent);
+}
+.combo-effect-value {
+  color: var(--talent);
+}
+.combo-form-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.combo-form-image,
+.combo-form-image > img,
+.combo-form-image > .image-placeholder {
+  width: 32px;
+  height: 32px;
+}
+.combo-form-image > img {
+  display: block;
+  object-fit: contain;
+}
 .combo-row {
-  padding: 12px 0;
+  padding: 12px 0 0;
   border-bottom: 1px solid var(--border);
+}
+.combo-row:first-child {
+  padding-top: 3px;
 }
 .combo-members {
   display: flex;

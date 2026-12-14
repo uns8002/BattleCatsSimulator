@@ -84,7 +84,7 @@ export function CharacterDetailPage({
       <CharacterTargetsAndEffects form={form} targets={character.effect_target_master} />
       <CharacterAbilities form={form} />
       <CharacterTalents form={form} character={character} settings={settings} onChange={onChange} />
-      <CharacterCombos />
+      <CharacterCombos form={form} />
       <CharacterGachas />
       <dialog
         ref={dialog}

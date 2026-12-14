@@ -1,5 +1,27 @@
 # 開発準備・データ整備ツール
 
+## にゃんコンボの取得・登録
+
+`tools/data_collection/form_combos.py` は指定サイトの全コンボを取得し、掲載総件数・キャラクター参照総数・各コンボの人数・名称と取得元IDの重複を検証する。取得元HTMLとJSONを保存する。既存の取得クライアントのrobots.txt確認・取得間隔・TLS検証を共用する。
+
+```bash
+SSL_CERT_FILE=/etc/ssl/cert.pem .venv/bin/python -m tools.data_collection.form_combos --output output/form-combos-new.json --database lprbxdmg_nyanko_test --apply
+```
+
+`APP_ENV=development` と `--database` が実際の接続設定と一致することが必須。既存の `backend/.env` とSSHトンネルを使用する。本番には実行しない。`--apply` を省略すると照合のみ、`--database` も省略すると取得のみ。`--html output/combos-source.html` で保存済みHTMLを再検証できる。出力JSONは既存ファイルを上書きしないため、実行ごとに異なる名前を指定する。
+
+実DBは `combo` / `forms` / `form_combo` を使用する。旧論理設計の `combo_versions` は存在しないため導入しない。既存 `form_combo` の行・IDは保持し、名称のVARCHAR(255)化、combo_id、必須form_id_1、監査列、名称一意制約、6つのFKと索引、サイズCHECK制約を整備する。既存行に必須列が欠ける場合は推測で埋めず停止する。MariaDBのDDLは暗黙コミットされるため、テーブル整備とデータ登録は別処理。登録・更新・登録結果検証は単一トランザクションで行う。
+
+形態名のNFKC正規化・前後空白除去と形態番号の完全一致で、未削除・有効な形態を一意に照合する。元サイトのIDは監査情報にだけ保存する。効果種別は明示マッピングと `combo_code` で照合し、001/small・002/medium・003/largeの対応キーがマスタJSONに存在することを検証する。効果量は保存・推測しない。未解決コンボを除いて照合済み行だけ登録する。形態データとコンボマスタは変更しない。
+
+名称を再実行時の照合キーとし、内容が同じなら監査日時も変更しない。更新時はIDを維持する。元サイトで名称が変更された場合は新規として扱い、旧名は差分のextra_namesとして報告する（自動削除・自動改名しない）。名前付きロックとDB一意制約で重複を防止する。
+
+JSONの `database` に新規・更新・変更なし・未登録・照合失敗件数、全未解決データ、掲載とDBの名称差分、効果別/サイズ別登録数、重複・FK・サイズの検証結果を記録する。未解決または件数差が残ると終了コード2。`complete=true` の場合だけ完了。取得元にある「究極」「付与」や未登録効果種別のコードは自動採番しない。
+
+```bash
+.venv/bin/python -m pytest tools/data_collection/test_form_combos.py -q
+```
+
 このディレクトリは、Battle Cats SimulatorのWebアプリを作るために使うツールの置き場です。サイト利用者向けのAPI・画面・シミュレーション処理はbackend/・frontend/に置きます。
 
 ```text

@@ -63,7 +63,24 @@ export interface FormMaterialDto {
   image_url: string | null;
   required_quantity: number;
 }
+export interface FormComboDto {
+  parameter_values: JsonValue;
+  combo_short_name: string | null;
+  members: {
+    slot_number: number;
+    form_id: number;
+    character_id: number;
+    form_name: string;
+    image_url: string | null;
+  }[];
+  form_combo_id: number;
+  form_combo_name: string;
+  combo_id: number;
+  combo_name: string;
+  effect_size: '001' | '002' | '003';
+}
 export interface CharacterFormDto {
+  combos?: FormComboDto[];
   required_level: number | null;
   required_stage_id: number | null;
   materials: FormMaterialDto[] | null;
