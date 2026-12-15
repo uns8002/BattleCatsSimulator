@@ -77,3 +77,36 @@ it('マスタに値がない場合は推測しない', () => {
   ).toBe('増減値未提供');
   expect(comboEffectValue({ effect_size: '001', parameter_values: null })).toBe('増減値未提供');
 });
+
+it('究極と付与のマスタ値に対応する', () => {
+  expect(
+    comboEffectValue({ effect_size: '004', parameter_values: { unit: 'frame', ultimate: -132 } }),
+  ).toBe('−132F');
+  expect(
+    comboEffectValue({ effect_size: '005', parameter_values: { unit: 'grant', grant: true } }),
+  ).toBe('付与');
+  expect(
+    comboEffectValue({
+      effect_size: '005',
+      parameter_values: {
+        unit: 'grant',
+        grant: { damage_multiplier: 25, damage_taken_multiplier: 0.04 },
+      },
+    }),
+  ).toBe('付与');
+  for (const size of ['004', '005'] as const) {
+    const combo = {
+      form_combo_id: 1,
+      form_combo_name: '追加コンボ',
+      combo_id: 29,
+      combo_name: '効果',
+      combo_short_name: '効果',
+      effect_size: size,
+      parameter_values: { unit: 'frame', ultimate: -132 },
+      members: [],
+    };
+    expect(isCharacterDto({ ...fixture, forms: [{ ...fixture.forms[0], combos: [combo] }] })).toBe(
+      true,
+    );
+  }
+});

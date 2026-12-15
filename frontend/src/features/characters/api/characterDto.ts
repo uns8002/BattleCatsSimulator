@@ -77,7 +77,7 @@ export interface FormComboDto {
   form_combo_name: string;
   combo_id: number;
   combo_name: string;
-  effect_size: '001' | '002' | '003';
+  effect_size: '001' | '002' | '003' | '004' | '005';
 }
 export interface CharacterFormDto {
   combos?: FormComboDto[];

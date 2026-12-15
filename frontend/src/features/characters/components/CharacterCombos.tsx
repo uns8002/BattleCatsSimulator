@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { AssetImage } from '../../../shared/ui/AssetImage';
 import { comboEffectValue } from '../model/comboEffectValue';
 
-const sizeNames = { '001': '小', '002': '中', '003': '大' } as const;
+const sizeNames = { '001': '小', '002': '中', '003': '大', '004': '究極', '005': '付与' } as const;
 
 export function CharacterCombos({ form }: { form: CharacterFormDto }) {
   return (

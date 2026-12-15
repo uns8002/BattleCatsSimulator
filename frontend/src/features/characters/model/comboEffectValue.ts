@@ -1,6 +1,12 @@
 import type { FormComboDto } from '../api/characterDto';
 
-const sizeKeys = { '001': 'small', '002': 'medium', '003': 'large' } as const;
+const sizeKeys = {
+  '001': 'small',
+  '002': 'medium',
+  '003': 'large',
+  '004': 'ultimate',
+  '005': 'grant',
+} as const;
 const units: Record<string, string> = {
   percent: '%',
   percent_point: '%',
@@ -18,6 +24,14 @@ export function comboEffectValue(
     return '増減値未提供';
   const value = parameters[sizeKeys[combo.effect_size]];
   const unit = parameters.unit;
+  // 付与型は増減値ではない。数値への変換は行わない。
+  if (
+    combo.effect_size === '005' &&
+    unit === 'grant' &&
+    (value === true || (value !== null && typeof value === 'object' && !Array.isArray(value)))
+  ) {
+    return '付与';
+  }
   if (
     typeof value !== 'number' ||
     !Number.isFinite(value) ||

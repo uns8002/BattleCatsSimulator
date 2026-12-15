@@ -16,7 +16,16 @@ from app.config import database_url_from_env
 from .character_images import CatalogParser, Downloader, normalize, ROOT
 
 SOURCE = 'https://battlecats.anypupil.com/combos.php?lang=ja'
-SIZES = {'小': ('001', 'small'), '中': ('002', 'medium'), '大': ('003', 'large')}
+SIZES = {'小': ('001', 'small'), '中': ('002', 'medium'), '大': ('003', 'large'),
+         '究極': ('004', 'ultimate'), '付与': ('005', 'grant')}
+SIZE_CODES = {value[0] for value in SIZES.values()}
+# ユーザー指定の独立マスタ。通常の移動速度・研究力へ戻してはいけない。
+SPECIAL_COMBOS = {
+    'モモパワー': (29, '究極'), 'ブルーパワー': (26, '究極'),
+    '最高の友達': (23, '究極'), '今度こそ君を幸せに': (24, '究極'),
+    'レッドパワー': (25, '付与'), 'イエローパワー': (27, '付与'),
+    'グリーンパワー': (28, '究極'), 'キンギンパワー': (30, '付与'),
+}
 EFFECTS = {
     'キャラクターの攻撃力': 'attack', 'キャラクターの体力': 'hp',
     'キャラクターの移動速度': 'speed', '「めっぽう強い」効果': 'strong_against',
@@ -90,7 +99,7 @@ def source_report(entries, raw):
     unresolved = []
     for entry in entries:
         reasons = []
-        if entry['source_effect'] not in EFFECTS:
+        if entry['source_effect'] not in EFFECTS and entry['form_combo_name'] not in SPECIAL_COMBOS:
             reasons.append('効果種別のマッピング未定義')
         if entry['source_size'] not in SIZES:
             reasons.append('効果サイズコード未定義')
@@ -134,7 +143,13 @@ def resolve(entries, forms, characters, masters):
             errors.append({'kind': 'size', 'reason': '未定義の効果サイズ', 'value': entry['source_size']})
         else:
             row['effect_size'] = size[0]
-        candidates = master_index[EFFECTS.get(entry['source_effect'])]
+        special = SPECIAL_COMBOS.get(entry['form_combo_name'])
+        if special:
+            candidates = [m for m in masters if m['combo_id'] == special[0] and m['is_deleted'] == '0']
+            if entry['source_size'] != special[1]:
+                errors.append({'kind': 'size', 'reason': '指定サイズと取得元が一致しません'})
+        else:
+            candidates = master_index[EFFECTS.get(entry['source_effect'])]
         if len(candidates) != 1:
             errors.append({'kind': 'master', 'reason': '効果種別が一意に対応しません', 'value': entry['source_effect']})
         else:
@@ -187,7 +202,7 @@ def ensure_schema(connection):
     # DDLの前に既存行を検証する。MariaDBのDDLは暗黙にコミットされる。
     if count:
         for r in connection.execute(text('SELECT * FROM form_combo')).mappings():
-            if r['form_id_1'] is None or r['combo_id'] is None or r['effect_size'] not in {'001', '002', '003'}:
+            if r['form_id_1'] is None or r['combo_id'] is None or r['effect_size'] not in SIZE_CODES:
                 raise ValueError('既存行に必須参照またはサイズの不整合があります')
     for name, definition in definitions.items():
         if name not in columns:
@@ -212,9 +227,11 @@ def ensure_schema(connection):
         else:
             connection.execute(text(f'ALTER TABLE form_combo ADD CONSTRAINT fk_form_combo_{column} '
                                     f'FOREIGN KEY ({column}) REFERENCES {table} ({target}) ON DELETE RESTRICT ON UPDATE RESTRICT'))
-    checks = {x['name'] for x in inspect(connection).get_check_constraints('form_combo')}
+    checks = {x['name']: x['sqltext'] for x in inspect(connection).get_check_constraints('form_combo')}
+    if 'ck_form_combo_size' in checks and ("'004'" not in checks['ck_form_combo_size'] or "'005'" not in checks['ck_form_combo_size']):
+        connection.execute(text("ALTER TABLE form_combo DROP CONSTRAINT ck_form_combo_size, ADD CONSTRAINT ck_form_combo_size CHECK (effect_size IN ('001','002','003','004','005'))"))
     if 'ck_form_combo_size' not in checks:
-        connection.execute(text("ALTER TABLE form_combo ADD CONSTRAINT ck_form_combo_size CHECK (effect_size IN ('001','002','003'))"))
+        connection.execute(text("ALTER TABLE form_combo ADD CONSTRAINT ck_form_combo_size CHECK (effect_size IN ('001','002','003','004','005'))"))
     connection.commit()
 
 
@@ -269,7 +286,7 @@ def run_database(entries, apply, expected_database):
                 duplicates = [n for n, count in Counter(r['form_combo_name'] for r in stored).items() if count > 1]
                 invalid_fk = [r['form_combo_id'] for r in stored if r['combo_id'] not in combo_ids or any(
                     r[f'form_id_{i}'] is not None and r[f'form_id_{i}'] not in form_ids for i in range(1, 6))]
-                invalid_size = [r['form_combo_id'] for r in stored if not isinstance(r['effect_size'], str) or r['effect_size'] not in {'001','002','003'}]
+                invalid_size = [r['form_combo_id'] for r in stored if not isinstance(r['effect_size'], str) or r['effect_size'] not in SIZE_CODES]
                 if duplicates or invalid_fk or invalid_size:
                     raise ValueError('登録後の重複・外部キー・効果サイズ検証に失敗しました')
                 active_by_name = {r['form_combo_name']: r for r in active}

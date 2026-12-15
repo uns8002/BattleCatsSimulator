@@ -3,7 +3,7 @@ import json
 import pytest
 from sqlalchemy import Column, DateTime, Integer, MetaData, String, Table, create_engine, select
 
-from tools.data_collection.form_combos import parse_combos, register, resolve
+from tools.data_collection.form_combos import SPECIAL_COMBOS, SIZES, parse_combos, register, resolve
 
 
 def sample():
@@ -36,12 +36,39 @@ def test_unresolved_is_never_registered(failure):
     elif failure == 'missing_key':
         masters[0]['parameter_values'] = '{}'
     elif failure == 'unknown_size':
-        entries[0]['source_size'] = '究極'
+        entries[0]['source_size'] = '未定義'
     else:
         entries[0]['source_effect'] = '不明'
     rows, errors = resolve(entries, forms, characters, masters)
     assert not rows
     assert len(errors) == 1
+
+
+@pytest.mark.parametrize('name', SPECIAL_COMBOS)
+def test_special_combos_use_dedicated_master_and_size(name):
+    entries, forms, characters, masters = sample()
+    master_id, size = SPECIAL_COMBOS[name]
+    entries[0].update(form_combo_name=name, source_size=size)
+    masters.append({'combo_id': master_id, 'combo_code': 'dedicated', 'is_deleted': '0',
+                    'parameter_values': json.dumps({SIZES[size][1]: True})})
+    rows, errors = resolve(entries, forms, characters, masters)
+    assert not errors
+    assert rows[0]['combo_id'] == master_id
+    assert rows[0]['effect_size'] == SIZES[size][0]
+    masters[-1]['parameter_values'] = '{}'
+    assert resolve(entries, forms, characters, masters)[0] == []
+
+
+def test_special_master_repairs_only_add_verified_ultimate():
+    from tools.data_collection.special_form_combos import repaired_masters
+    entries = [{'form_combo_name': name, 'source_effect_text': effect + '【究極】+400%'}
+               for name, effect in [('最高の友達', '「魔女キラー」効果'), ('今度こそ君を幸せに', '「使徒キラー」効果')]]
+    masters = [{'combo_id': i, 'parameter_values': '{"unit":"percent","small":10}'} for i in (23, 24)]
+    updated, repairs = repaired_masters(entries, masters)
+    assert len(repairs) == 2
+    assert all(json.loads(m['parameter_values']) == {'unit': 'percent', 'small': 10, 'ultimate': 400} for m in updated)
+    assert repaired_masters(entries, updated)[1] == []
+    assert 'ultimate' not in masters[0]['parameter_values']
 
 
 def test_parser_checks_completeness_and_ignores_secondary_name():

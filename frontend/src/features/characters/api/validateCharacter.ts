@@ -114,7 +114,7 @@ export function isCharacterDto(v: unknown): v is CharacterDetailDto {
                     text(m.form_name) &&
                     nullableText(m.image_url),
                 ) &&
-                ['001', '002', '003'].includes(c.effect_size as string),
+                ['001', '002', '003', '004', '005'].includes(c.effect_size as string),
             ))) &&
         nullableNumber(f.required_level) &&
         (f.required_stage_id === null || id(f.required_stage_id)) &&
