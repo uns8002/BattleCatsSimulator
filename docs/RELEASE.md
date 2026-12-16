@@ -272,8 +272,8 @@ curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' https://battlecats-sim
 
 1. パスワードマネージャー等で32バイト以上の十分にランダムなキーを生成します（例：`python3 -c 'import secrets; print(secrets.token_urlsafe(32))'`）。
 2. cPanelの本番Pythonアプリの環境変数に `ADMIN_KEY` と `ADMIN_ORIGIN=https://battlecats-sim.com` を設定します。公開元URLは実際のブラウザーのURLに合わせ、末尾スラッシュやパスを含めません。キーをソース、VITE_*、URL、リリースZIPに入れないでください。
-3. アプリを再起動し、HTTPSの `/login` →「管理者用」→キー入力→「編集モードを解除」を使います。一般ユーザー向けログインは準備中のままです。
-4. キャラクター詳細に編集ボタンが表示されます。保存操作だけがDBを更新します。終了時はログイン画面の「編集モード終了」を押します。
+3. アプリを再起動し、HTTPSの `/login` →「管理者用」→キー入力→「管理者ログイン」を使います。一般ユーザー向けログインは準備中のままです。
+4. キャラクター詳細に編集ボタンが表示されます。保存操作だけがDBを更新します。終了時はログイン画面の「管理者ログアウト」を押します。
 
 CookieはHttpOnly / Secure（本番）/ SameSite=Strict、Path=/api、有効期限4時間。署名の期限はAPIリクエストごとに検証し、自動延長しません。編集APIとセッションAPIはCache-Control: no-storeです。CDN等でもこれらをキャッシュしないでください。PUTと認証操作は公開元Origin・JSON・専用ヘッダーを検証します。
 

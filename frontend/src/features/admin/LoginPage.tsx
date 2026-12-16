@@ -23,11 +23,7 @@ export function LoginPage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? '操作に失敗しました。');
       await session.refresh();
-      setMessage(
-        method === 'POST'
-          ? '編集モードを解除しました。有効期限は4時間です。'
-          : '編集モードを終了しました。',
-      );
+      setMessage(method === 'DELETE' ? '管理者ログアウトしました。' : '');
       setOpen(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : '通信に失敗しました。');
@@ -49,12 +45,11 @@ export function LoginPage() {
         {session.authenticated ? (
           <>
             <h2>管理者用</h2>
-            <p>編集モードが有効です。キャラクター詳細から登録内容を編集できます。</p>
             <Link className="button" to="/characters">
               キャラクター一覧へ
             </Link>{' '}
             <button disabled={busy} onClick={() => void change('DELETE')}>
-              編集モード終了
+              管理者ログアウト
             </button>
           </>
         ) : (
@@ -72,11 +67,8 @@ export function LoginPage() {
             </button>
             {open && (
               <div id="admin-unlock">
-                <p>管理者キーを入力すると、このブラウザーで4時間、登録内容を編集できます。</p>
                 {session.loading ? (
                   <p role="status">確認中です。</p>
-                ) : !session.available ? (
-                  <p>管理者機能は現在利用できません。</p>
                 ) : (
                   <form onSubmit={submit}>
                     <label htmlFor="admin-key">管理者キー</label>
@@ -91,7 +83,7 @@ export function LoginPage() {
                       disabled={busy}
                     />
                     <button type="submit" disabled={busy || !key}>
-                      {busy ? '確認中…' : '編集モードを解除'}
+                      {busy ? '確認中…' : '管理者ログイン'}
                     </button>
                   </form>
                 )}
@@ -99,7 +91,6 @@ export function LoginPage() {
             )}
           </>
         )}
-        {session.local && <p className="muted">ローカル開発環境では編集機能が有効です。</p>}
         {error && <p role="alert">{error}</p>}
         {message && <p role="status">{message}</p>}
       </div>

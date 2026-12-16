@@ -50,7 +50,7 @@ export function RequireEditor({ children }: { children: ReactNode }) {
     return (
       <section className="card standalone">
         <h1>管理者認証が必要です</h1>
-        <p>ログイン画面から編集モードを解除してください。</p>
+        <p>ログイン画面から管理者ログインしてください。</p>
         <Link to="/login">ログイン画面へ</Link>
       </section>
     );

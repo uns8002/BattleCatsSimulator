@@ -18,7 +18,7 @@ def character_editor(character_id):
 
     from .admin import can_edit, local_editor, trusted_write
     if not can_edit():
-        return jsonify({'error': '管理者認証が必要です。ログイン画面で編集モードを解除してください。'}), 403
+        return jsonify({'error': '管理者認証が必要です。ログイン画面で管理者ログインしてください。'}), 403
     if request.method == 'PUT' and not local_editor() and not trusted_write():
         return jsonify({'error': 'この接続元からの編集は許可されていません。'}), 403
     if not 1 <= character_id <= 2147483647:
