@@ -766,7 +766,7 @@ h3 {
   object-fit: contain;
 }
 .combo-row {
-  padding: 12px 0 0;
+  padding: 6px 0 0;
   border-bottom: 1px solid var(--border);
 }
 .combo-row:first-child {
@@ -923,4 +923,50 @@ h3 {
   font-size: 10px;
   line-height: 1.35;
   white-space: nowrap;
+}
+
+.combo-settings section {
+  margin-top: 24px;
+}
+.combo-settings h3 {
+  font-size: 14px;
+  margin: 0 0 3px;
+}
+@media (max-width: 600px) {
+  .combo-settings h3 {
+    font-size: 13px;
+  }
+}
+.combo-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  padding: 0 0 4px;
+}
+.combo-option > div {
+  min-width: 0;
+}
+.combo-option input {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  accent-color: #3478ff;
+}
+.combo-option-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.combo-selection-count {
+  margin: 12px 0;
+}
+.applied-combos {
+  font-size: 12px;
+  color: var(--combo);
+  padding: 8px 0;
+}
+.applied-combos ul {
+  padding-left: 20px;
+  margin: 4px 0;
 }

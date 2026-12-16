@@ -42,7 +42,7 @@ def test_character_talents_are_returned_once_without_form_id(app, monkeypatch):
         assert 'JOIN forms' not in sql
 
 
-def test_combo_query_matches_all_five_slots_and_excludes_deleted():
+def test_combo_query_matches_all_five_slots_and_excludes_deleted(app, monkeypatch):
     from sqlalchemy import create_engine, text
 
     with create_engine('sqlite://').begin() as connection:
@@ -83,3 +83,12 @@ def test_combo_query_matches_all_five_slots_and_excludes_deleted():
         assert shared[0]['image_url'] == 'allies/test.png'
         assert shared[-1]['image_url'] is None
         assert [m['character_id'] for m in shared] == [1, 1, 1, 2]
+
+        from app.services import combo_settings
+        with app.app_context():
+            monkeypatch.setattr(combo_settings.db.engine, 'connect', lambda: nullcontext(connection))
+            catalog = combo_settings.get_combos()
+        assert [combo['form_combo_id'] for combo in catalog] == list(range(1, 7))
+        assert catalog[0]['parameter_values']['small'] == 10
+        assert len(catalog[-1]['members']) == 4
+        assert catalog[0]['members'][0]['image_url'] == 'allies/test.png'

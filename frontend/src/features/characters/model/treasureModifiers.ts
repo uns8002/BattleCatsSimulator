@@ -11,7 +11,7 @@ function fraction(value: number): [bigint, bigint] {
   return scale >= 0 ? [numerator, 10n ** BigInt(scale)] : [numerator * 10n ** BigInt(-scale), 1n];
 }
 
-function floorProduct(numerators: number[], denominators: number[]): number {
+export function floorProduct(numerators: number[], denominators: number[]): number {
   let top = 1n;
   let bottom = 1n;
   for (const value of numerators) {

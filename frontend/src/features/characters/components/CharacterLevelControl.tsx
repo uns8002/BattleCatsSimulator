@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { ComboSettingsDialog } from '../../settings/components/ComboSettingsDialog';
 import { validLevel } from '../model/state';
 import type { LevelLimits } from '../api/characterDto';
 import { TreasureSettingsDialog } from '../../settings/components/TreasureSettingsDialog';
@@ -86,9 +86,7 @@ export function CharacterLevelControl({
       </div>
       <div className="settings-links">
         <TreasureSettingsDialog />
-        <Link className="button" to="/settings/combos">
-          ⚙ にゃんコンボ設定
-        </Link>
+        <ComboSettingsDialog />
       </div>
     </div>
   );

@@ -35,3 +35,12 @@ def character_detail(character_id):
     except ValueError as exc:
         current_app.logger.error('Character detail conversion failed: %s', type(exc).__name__)
         return jsonify({'error': 'キャラクター詳細データの形式が不正です。'}), 500
+
+
+@characters_bp.get('/combos')
+def combos():
+    from ..services.combo_settings import get_combos
+    try:
+        return jsonify(get_combos())
+    except (SQLAlchemyError, ValueError):
+        return jsonify({'error': 'にゃんコンボを取得できませんでした。'}), 500

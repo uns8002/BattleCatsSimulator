@@ -1,3 +1,5 @@
+import type { ComboStatModifiers } from '../../settings/model/comboSettings';
+import { floorProduct } from './treasureModifiers';
 import { applicableTalents } from './talentApplication';
 import type { CharacterDetailDto, CharacterFormDto, TalentDto } from '../api/characterDto';
 import { framesLabel } from './state';
@@ -25,6 +27,7 @@ export function statValues(
   talentLevels: Record<string, number> = {},
   entries: TalentDisplay[] = [],
   treasures?: TreasureSettings,
+  combo: ComboStatModifiers = { hp: 0, attackPower: 0 },
 ): string[] {
   const base = calculateBaseStats(form, level);
   const modifiers = applicableTalents(form, entries).map((entry) =>
@@ -35,11 +38,17 @@ export function statValues(
         base,
         treasures,
         modifiers.map((m) => m.percentages),
+        combo,
       )
     : applyTalentModifiers(
         base,
         modifiers.map((m) => m.percentages),
       );
+  if (!treasures) {
+    if (combo.hp && stats.hp !== null) stats.hp = floorProduct([stats.hp, 100 + combo.hp], [100]);
+    if (combo.attackPower && stats.attackPower !== null)
+      stats.attackPower = floorProduct([stats.attackPower, 100 + combo.attackPower], [100]);
+  }
   const frequency = modifiers.some((m) =>
     m.invalidParameters.includes('attack_frequency_reduction_frames'),
   )
@@ -49,19 +58,34 @@ export function statValues(
         form.attack_startup_frames,
         modifiers.reduce((sum, m) => sum + m.attackFrequencyReductionFrames, 0),
       );
-  const productionCost = modifiers.some((m) => m.invalidParameters.includes('cost_down'))
+  const talentProductionCost = modifiers.some((m) => m.invalidParameters.includes('cost_down'))
     ? null
     : applyProductionCostReduction(
         form.production_cost,
         modifiers.reduce((sum, m) => sum + m.productionCostReduction, 0),
       );
-  const movementSpeed = modifiers.some((m) => m.invalidParameters.includes('move_speed_increase'))
+  const talentMovementSpeed = modifiers.some((m) =>
+    m.invalidParameters.includes('move_speed_increase'),
+  )
     ? null
     : applyMovementSpeedIncrease(
         form.movement_speed,
         modifiers.reduce((sum, m) => sum + m.movementSpeedIncrease, 0),
       );
-  const respawnReduction = modifiers.reduce((sum, m) => sum + m.respawnReductionFrames, 0);
+  const movementSpeed =
+    talentMovementSpeed === null
+      ? null
+      : floorProduct([talentMovementSpeed, 100 + (combo.movementSpeedPercent ?? 0)], [100]);
+  const productionCost =
+    talentProductionCost === null
+      ? null
+      : floorProduct(
+          [talentProductionCost, Math.max(0, 100 + (combo.productionCostPercent ?? 0))],
+          [100],
+        );
+  const respawnReduction =
+    modifiers.reduce((sum, m) => sum + m.respawnReductionFrames, 0) +
+    (combo.respawnReductionFrames ?? 0);
   const respawn =
     modifiers.some((m) => m.invalidParameters.includes('recover_speed_reduction_frames')) ||
     !Number.isSafeInteger(respawnReduction)
