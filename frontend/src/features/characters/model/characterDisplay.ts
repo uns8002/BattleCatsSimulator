@@ -20,7 +20,7 @@ const numberLabel = (value: number | null) =>
 const timeLabel = (value: number | null) => (value === null ? '未提供' : framesLabel(value));
 
 // JSONの基準値は変更せず、計算結果だけを表示に使用する。
-export function statValues(
+export function statNumbers(
   form: CharacterFormDto,
   level = 1,
   simpleDpsSupported = supportsSimpleDps(form.form_id),
@@ -28,7 +28,7 @@ export function statValues(
   entries: TalentDisplay[] = [],
   treasures?: TreasureSettings,
   combo: ComboStatModifiers = { hp: 0, attackPower: 0 },
-): string[] {
+) {
   const base = calculateBaseStats(form, level);
   const modifiers = applicableTalents(form, entries).map((entry) =>
     parseTalentModifiers(entry.dto, talentLevels[entry.key] ?? 0),
@@ -98,6 +98,14 @@ export function statValues(
             ? form.respawn_frames
             : Math.max(60, form.respawn_frames - respawnReduction);
   const dps = simpleDpsSupported ? calculateSimpleDps(stats.attackPower, frequency) : null;
+  return { base, stats, frequency, productionCost, movementSpeed, respawn, dps };
+}
+
+export function statValues(...args: Parameters<typeof statNumbers>): string[] {
+  const { base, stats, frequency, productionCost, movementSpeed, respawn, dps } = statNumbers(
+    ...args,
+  );
+  const form = args[0];
   return [
     base.supported ? numberLabel(stats.hp) : '未対応',
     base.supported ? numberLabel(stats.attackPower) : '未対応',

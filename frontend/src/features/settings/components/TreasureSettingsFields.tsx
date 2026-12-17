@@ -100,7 +100,9 @@ export function TreasureSettingsFields() {
       </section>
       <section aria-labelledby="fruit-treasures-title">
         <h3 id="fruit-treasures-title">特殊能力のお宝</h3>
-        <p className="muted">果実の設定値は保存されます。特殊能力への補正は未対応です。</p>
+        <p className="muted">
+          果実の設定は、ステータスの括弧内に表示する対象属性への攻撃力・実質体力に反映されます。
+        </p>
         {treasureFields.slice(3).map(treasure)}
       </section>
     </div>
