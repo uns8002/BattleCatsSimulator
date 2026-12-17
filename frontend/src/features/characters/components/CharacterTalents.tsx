@@ -123,25 +123,23 @@ function TalentCard({
                 <IconBadge imageKey={t.image_url} label={entry.name} />
               </h3>
               <div className="stepper">
-                <button
-                  aria-label={entry.name + 'を下げる'}
-                  disabled={p.level === 0}
-                  onClick={() => change(p.level - 1)}
+                <select
+                  className="talent-level-select"
+                  aria-label={entry.name + 'のレベル'}
+                  value={p.level}
+                  disabled={t.max_level === null}
+                  onChange={(event) => change(Number(event.target.value))}
                 >
-                  −
-                </button>
-                <output aria-label={entry.name + 'のレベル'}>{p.level}</output>
+                  {Array.from({ length: (t.max_level ?? 0) + 1 }, (_, level) => (
+                    <option key={level} value={level}>
+                      {level}
+                    </option>
+                  ))}
+                </select>
                 <span aria-hidden="true">/</span>
                 <span className="talent-max-level" aria-label={entry.name + 'の最大レベル'}>
                   {t.max_level ?? '未提供'}
                 </span>
-                <button
-                  aria-label={entry.name + 'を上げる'}
-                  disabled={t.max_level === null || p.atMax}
-                  onClick={() => change(p.level + 1)}
-                >
-                  ＋
-                </button>
               </div>
             </div>
             <div className="section-heading">

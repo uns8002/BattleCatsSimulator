@@ -45,30 +45,27 @@ for (const width of [390, 1280]) {
         await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
       }
     }
-    await page.getByLabel('キャラクターレベル').fill('60');
-    await page.getByLabel('キャラクターレベル').press('Enter');
+    await page.getByLabel('キャラクターレベル').selectOption('60');
     await expect(page.getByTestId('stat-0').locator('strong')).toHaveText('35,200');
     await expect(page.getByTestId('stat-2').locator('strong')).toHaveText('3,918');
-    await page.getByRole('button', { name: '基本体力アップを上げる', exact: true }).click();
+    await page.getByLabel('基本体力アップのレベル', { exact: true }).selectOption('1');
     await expect(page.getByTestId('total-np')).toContainText('15');
     await expect(page.getByTestId('stat-0').locator('strong')).toHaveText('35,904');
-    await page.getByRole('button', { name: '古代の呪い無効を上げる', exact: true }).click();
+    await page.getByLabel('古代の呪い無効のレベル', { exact: true }).selectOption('1');
     await expect(page.getByTestId('total-np')).toContainText('115');
-    await expect(
-      page.getByRole('button', { name: '古代の呪い無効を上げる', exact: true }),
-    ).toBeDisabled();
+    await expect(page.getByLabel('古代の呪い無効のレベル').locator('option')).toHaveCount(2);
     await page.getByRole('button', { name: '第1', exact: true }).click();
     await expect(page.getByRole('heading', { name: '本能', exact: true })).toBeVisible();
-    await expect(page.getByLabel('基本体力アップのレベル')).toHaveText('1');
+    await expect(page.getByLabel('基本体力アップのレベル')).toHaveValue('1');
     await expect(page.getByTestId('total-np')).toContainText('115');
     await expect(page.getByRole('heading', { name: '超本能', exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: '第4', exact: true }).click();
-    await expect(page.getByLabel('基本体力アップのレベル')).toHaveText('1');
+    await expect(page.getByLabel('基本体力アップのレベル')).toHaveValue('1');
     await page.getByRole('button', { name: '⚙ お宝設定', exact: true }).click();
     await expect(page.getByRole('checkbox')).toHaveCount(0);
     await page.getByRole('button', { name: 'お宝設定を閉じる' }).click();
     await expect(page.getByLabel('キャラクターレベル')).toHaveValue('60');
-    await expect(page.getByLabel('基本体力アップのレベル')).toHaveText('1');
+    await expect(page.getByLabel('基本体力アップのレベル')).toHaveValue('1');
     await page.getByRole('button', { name: 'メニュー', exact: true }).click();
     await expect(page.getByRole('navigation', { name: 'メインメニュー' })).toBeVisible();
     await page.keyboard.press('Escape');
@@ -139,14 +136,14 @@ test('本能・超本能の表示とレベルは形態切り替えで変わら�
       : route.continue(),
   );
   await page.goto('/characters/138');
-  await page.getByRole('button', { name: '古代の呪い無効を上げる', exact: true }).click();
-  await page.getByRole('button', { name: '基本体力アップを上げる', exact: true }).click();
+  await page.getByLabel('古代の呪い無効のレベル', { exact: true }).selectOption('1');
+  await page.getByLabel('基本体力アップのレベル', { exact: true }).selectOption('1');
   for (const form of response.forms) {
     await page.getByRole('button', { name: `第${form.form_number}`, exact: true }).click();
     await expect(page.getByRole('heading', { name: '本能', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: '超本能', exact: true })).toBeVisible();
-    await expect(page.getByLabel('古代の呪い無効のレベル')).toHaveText('1');
-    await expect(page.getByLabel('基本体力アップのレベル')).toHaveText('1');
+    await expect(page.getByLabel('古代の呪い無効のレベル')).toHaveValue('1');
+    await expect(page.getByLabel('基本体力アップのレベル')).toHaveValue('1');
     await expect(page.getByTestId('total-np')).toContainText('15');
     await expect(page.getByTestId('ultra-total-np')).toContainText('100');
   }
@@ -160,20 +157,20 @@ for (const width of [320, 390, 1280]) {
     await expect(input).toHaveValue('1');
     await page.getByRole('button', { name: '第1', exact: true }).click();
     const initialWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-    await expect(page.getByLabel('レベルを下げる', { exact: true })).toBeDisabled();
-    await input.fill('80');
+    await expect(input.locator('option').first()).toHaveValue('1');
+    await input.selectOption('80');
     await expect(page.locator('#level-breakdown')).toHaveText('Lv.60 + 20最大 60 + 70');
     await page.getByRole('button', { name: '第1', exact: true }).click();
     await expect(input).toHaveValue('80');
     await page.getByRole('button', { name: '第4', exact: true }).click();
     await expect(input).toHaveValue('80');
     await page.getByRole('button', { name: '第1', exact: true }).click();
-    await input.fill('999');
+    await input.selectOption('130');
     await expect(input).toHaveValue('130');
     await expect(page.getByTestId('stat-0').locator('strong')).toHaveText('60,300');
     await expect(page.getByTestId('stat-1').locator('strong')).toHaveText('26,800');
     await expect(page.getByTestId('stat-2').locator('strong')).toHaveText('8,204');
-    await expect(page.getByLabel('レベルを上げる', { exact: true })).toBeDisabled();
+    await expect(input.locator('option').last()).toHaveValue('130');
     await expect(page.locator('#level-breakdown')).toContainText('Lv.60 + 70');
     const bounds = await page.locator('.level-settings > .stepper').boundingBox();
     expect(bounds!.x).toBeGreaterThanOrEqual(0);
@@ -199,12 +196,12 @@ test('no plus levels', async ({ page }) => {
     }),
   );
   await page.goto('/characters/138');
-  await page.getByLabel('キャラクターレベル').fill('80');
+  await page.getByLabel('キャラクターレベル').selectOption('50');
   await expect(page.getByLabel('キャラクターレベル')).toHaveValue('50');
   await expect(page.locator('#level-breakdown span')).toHaveText(['Lv.50', '最大 50']);
-  await expect(page.getByLabel('レベルを上げる', { exact: true })).toBeDisabled();
-  await page.getByLabel('レベルを下げる', { exact: true }).click();
+  await expect(page.getByLabel('キャラクターレベル').locator('option').last()).toHaveValue('50');
+  await page.getByLabel('キャラクターレベル').selectOption('49');
   await expect(page.locator('#level-breakdown span')).toHaveText(['Lv.49', '最大 50']);
-  await page.getByLabel('キャラクターレベル').fill('30');
+  await page.getByLabel('キャラクターレベル').selectOption('30');
   await expect(page.locator('#level-breakdown span')).toHaveText(['Lv.30', '最大 50']);
 });

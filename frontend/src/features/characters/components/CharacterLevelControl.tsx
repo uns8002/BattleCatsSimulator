@@ -1,6 +1,4 @@
-import { useEffect, useState } from 'react';
 import { ComboSettingsDialog } from '../../settings/components/ComboSettingsDialog';
-import { validLevel } from '../model/state';
 import type { LevelLimits } from '../api/characterDto';
 import { TreasureSettingsDialog } from '../../settings/components/TreasureSettingsDialog';
 export function CharacterLevelControl({
@@ -13,57 +11,25 @@ export function CharacterLevelControl({
   onChange: (n: number) => void;
 }) {
   const maximum = limits?.max_total_level ?? 1;
-  const [input, setInput] = useState(String(level));
-  useEffect(() => setInput(String(level)), [level]);
-  function commit() {
-    const n = validLevel(input, level, maximum);
-    setInput(String(n));
-    onChange(n);
-  }
   return (
     <div className="level-settings">
       <div className="stepper">
         <label htmlFor="character-level">Lv</label>
-        <button
-          aria-label="レベルを下げる"
-          disabled={level <= 1}
-          onClick={() => onChange(level - 1)}
-        >
-          −
-        </button>
-        <input
+        <select
           id="character-level"
+          className="talent-level-select"
           aria-label="キャラクターレベル"
-          inputMode="numeric"
           disabled={!limits?.max_total_level}
           aria-describedby="level-breakdown"
-          value={input}
-          onChange={(e) => {
-            const value = e.target.value;
-            const parsed = Number(value);
-            if (value.trim() && Number.isSafeInteger(parsed) && parsed >= 1) {
-              const next = validLevel(value, level, maximum);
-              setInput(String(next));
-              onChange(next);
-            } else {
-              setInput(value);
-            }
-          }}
-          onBlur={commit}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              commit();
-              e.currentTarget.blur();
-            }
-          }}
-        />
-        <button
-          aria-label="レベルを上げる"
-          disabled={level >= maximum}
-          onClick={() => onChange(level + 1)}
+          value={level}
+          onChange={(event) => onChange(Number(event.target.value))}
         >
-          ＋
-        </button>
+          {Array.from({ length: maximum }, (_, index) => index + 1).map((value) => (
+            <option key={value} value={value}>
+              {value}
+            </option>
+          ))}
+        </select>
         <small id="level-breakdown" className="level-breakdown" aria-live="polite">
           {limits?.max_total_level == null ? (
             '上限未提供'

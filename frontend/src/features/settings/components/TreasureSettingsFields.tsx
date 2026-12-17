@@ -1,5 +1,5 @@
-import { useEffect, useId, useState } from 'react';
-import { commitInteger, treasureFields } from '../model/treasureSettings';
+import { useId } from 'react';
+import { treasureFields } from '../model/treasureSettings';
 import { useTreasureSettings } from '../state/TreasureSettingsProvider';
 
 function NumberSetting({
@@ -20,13 +20,6 @@ function NumberSetting({
   onChange: (value: number) => void;
 }) {
   const id = useId();
-  const [draft, setDraft] = useState(String(value));
-  useEffect(() => setDraft(String(value)), [value]);
-  function commit() {
-    const next = commitInteger(draft, min, max, value);
-    setDraft(String(next));
-    if (next !== value) onChange(next);
-  }
   return (
     <div className="treasure-setting">
       <div>
@@ -36,36 +29,19 @@ function NumberSetting({
         </small>
       </div>
       <div className="stepper">
-        <button
-          type="button"
-          aria-label={`${name}を下げる`}
-          disabled={value <= min}
-          onClick={() => onChange(value - 1)}
-        >
-          −
-        </button>
-        <input
+        <select
           id={id}
+          className="talent-level-select"
           aria-describedby={`${id}-description`}
-          inputMode="numeric"
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          onBlur={commit}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              event.currentTarget.blur();
-            }
-          }}
-        />
-        <button
-          type="button"
-          aria-label={`${name}を上げる`}
-          disabled={value >= max}
-          onClick={() => onChange(value + 1)}
+          value={value}
+          onChange={(event) => onChange(Number(event.target.value))}
         >
-          ＋
-        </button>
+          {Array.from({ length: max - min + 1 }, (_, index) => min + index).map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </select>
         {unit && <span>{unit}</span>}
       </div>
     </div>
@@ -91,7 +67,7 @@ export function TreasureSettingsFields() {
   return (
     <div className="treasure-settings">
       <p className="muted">
-        体力・攻撃力・DPSと、中国の伝統・研究力による再生産時間の短縮は設定の確定時に反映されます。
+        体力・攻撃力・DPSと、中国の伝統・研究力による再生産時間の短縮は選択すると反映されます。
       </p>
       {storageError && (
         <p role="alert">ブラウザに保存できません。設定はこの画面の利用中のみ保持されます。</p>

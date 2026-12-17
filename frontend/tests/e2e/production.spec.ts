@@ -17,8 +17,7 @@ test('production keeps simulation and hides editor', async ({ page }) => {
     page.getByRole('heading', { name: 'ウルトラかさじぞう', exact: true }),
   ).toBeVisible();
   await expect(page.getByRole('link', { name: '登録内容を編集' })).toHaveCount(0);
-  await page.getByLabel('キャラクターレベル').fill('60');
-  await page.getByLabel('キャラクターレベル').press('Enter');
+  await page.getByLabel('キャラクターレベル').selectOption('60');
   await expect(page.getByTestId('stat-0').locator('strong')).toHaveText('35,200');
   await page.reload();
   await expect(

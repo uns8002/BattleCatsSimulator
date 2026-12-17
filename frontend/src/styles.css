@@ -970,3 +970,15 @@ h3 {
   padding-left: 20px;
   margin: 4px 0;
 }
+
+.talent-level-select {
+  min-width: 58px;
+  min-height: 32px;
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: white;
+  color: #253047;
+  font: inherit;
+  font-size: var(--stat-value-font-size);
+}
