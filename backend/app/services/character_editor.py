@@ -7,7 +7,7 @@ from sqlalchemy import MetaData, Table, select, update, insert
 from ..extensions import db
 from .editor_validation import EditorValidationError, FIELD_LABELS, row_context
 
-STATS = 'form_number form_name form_short_name hp attack_power knockbacks movement_speed attack_range attack_frequency_frames attack_startup_frames respawn_frames production_cost description_body'.split()
+STATS = 'form_number form_name form_short_name required_level hp attack_power knockbacks movement_speed attack_range attack_frequency_frames attack_startup_frames respawn_frames production_cost description_body'.split()
 SPECS = {
     'characters': ('基本情報', 'character_id', ['character_name', 'character_short_name', 'max_level', 'max_plus']),
     'forms': ('形態・ステータス', 'form_id', STATS),

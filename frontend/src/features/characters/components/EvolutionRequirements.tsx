@@ -1,18 +1,24 @@
 import type { CharacterFormDto } from '../api/characterDto';
 import { AssetImage } from '../../../shared/ui/AssetImage';
 
+const DEFAULT_REQUIRED_LEVELS: Record<number, number> = { 2: 10, 3: 30, 4: 60 };
+
 export function EvolutionRequirements({ form }: { form: CharacterFormDto }) {
-  const hasLevel = form.required_level !== null && form.required_level > 0;
+  const requiredLevel = form.required_level ?? DEFAULT_REQUIRED_LEVELS[form.form_number];
+  const hasLevel = requiredLevel !== undefined && requiredLevel > 0;
   const hasStage = form.required_stage_id !== null;
   const materials = form.materials ?? [];
   return (
     <div className="evolution">
       <span>進化条件</span>
-      {hasLevel && <strong>Lv{form.required_level}</strong>}
+      {hasLevel && <strong>Lv.{requiredLevel}</strong>}
       {hasStage && <span>ステージID {form.required_stage_id} のクリア</span>}
-      {!hasLevel && !hasStage && materials.length === 0 && (
-        <span className="unknown">{form.materials === null ? '素材情報未提供' : '条件なし'}</span>
-      )}
+      {!hasLevel && !hasStage && materials.length === 0 &&
+        (form.materials === null ? (
+          <span className="unknown">素材情報未提供</span>
+        ) : (
+          <strong>条件なし</strong>
+        ))}
       {materials.length > 0 && (
         <div className="evolution-materials" aria-label="進化素材">
           {materials.map((material) => (

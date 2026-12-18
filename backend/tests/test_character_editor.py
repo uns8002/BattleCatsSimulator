@@ -43,6 +43,24 @@ def payload(doc):
     return {'version': doc['version'], 'sections': {s['key']: s['rows'] for s in doc['sections']}}
 
 
+@pytest.mark.parametrize('level', [None, 0, 10, 40, 60])
+def test_save_required_level(editor, level):
+    data = payload(get_editor(1))
+    data['sections']['forms'][0]['required_level'] = level
+    saved = save_editor(1, data)
+    assert payload(saved)['sections']['forms'][0]['required_level'] == level
+    assert payload(get_editor(1))['sections']['forms'][0]['required_level'] == level
+
+
+@pytest.mark.parametrize('level', [-1, 1.5, '30', True])
+def test_reject_invalid_required_level(editor, level):
+    data = payload(get_editor(1))
+    data['sections']['forms'][0]['required_level'] = level
+    with pytest.raises(ValueError):
+        save_editor(1, data)
+    assert payload(get_editor(1))['sections']['forms'][0]['required_level'] is None
+
+
 def test_save_read_and_conflict(editor):
     doc = get_editor(1)
     data = payload(doc)

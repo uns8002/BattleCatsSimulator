@@ -917,6 +917,16 @@ h3 {
   row-gap: 3px;
 }
 
+.level-settings > .settings-links {
+  width: auto;
+  flex-wrap: nowrap;
+  margin-left: auto;
+}
+.level-settings > .settings-links > .button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .level-breakdown {
   color: var(--talent);
   display: flex;

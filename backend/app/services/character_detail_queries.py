@@ -21,7 +21,7 @@ SELECT f.form_id, f.character_id, f.form_number, f.form_name, f.form_short_name,
        f.attack_frequency_frames, f.attack_startup_frames, f.respawn_frames,
        f.production_cost, ia.storage_key AS image_url, f.description_body,
        gv.game_version AS game_version_name,
-       NULL AS required_level, NULL AS required_stage_id
+       f.required_level, NULL AS required_stage_id
 FROM forms f
 LEFT JOIN image_assets ia ON ia.image_id = f.image_id AND ia.is_deleted = 0
 LEFT JOIN game_versions gv ON gv.game_version_id = f.game_version_id AND gv.is_deleted = 0

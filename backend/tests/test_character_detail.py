@@ -4,6 +4,25 @@ from app.services import character_detail
 from app.services.character_detail_queries import QUERIES
 
 
+def test_form_query_returns_required_level():
+    from sqlalchemy import create_engine, text
+
+    columns = ('form_id character_id form_number form_name form_short_name hp attack_power '
+               'knockbacks movement_speed attack_range attack_frequency_frames '
+               'attack_startup_frames respawn_frames production_cost image_id '
+               'description_body game_version_id is_active is_deleted required_level').split()
+    with create_engine('sqlite://').begin() as connection:
+        connection.execute(text('CREATE TABLE forms (' + ', '.join(columns) + ')'))
+        connection.execute(text('CREATE TABLE image_assets (image_id, storage_key, is_deleted)'))
+        connection.execute(text('CREATE TABLE game_versions (game_version_id, game_version, is_deleted)'))
+        connection.execute(text("INSERT INTO forms (form_id, character_id, form_number, is_active, is_deleted) VALUES (1, 138, 3, '1', 0)"))
+        assert character_detail.fetch_rows(connection, 2, 138)[0]['required_level'] is None
+        connection.execute(text('UPDATE forms SET required_level = 40'))
+        assert character_detail.fetch_rows(connection, 2, 138)[0]['required_level'] == 40
+        connection.execute(text('UPDATE forms SET required_level = 0'))
+        assert character_detail.fetch_rows(connection, 2, 138)[0]['required_level'] == 0
+
+
 def test_character_talents_are_returned_once_without_form_id(app, monkeypatch):
     rows = {
         1: [{'character_id': 138, 'rarity_code': 'uber_rare', 'max_level': None, 'max_plus': 0}],

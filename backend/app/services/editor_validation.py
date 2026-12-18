@@ -4,6 +4,7 @@ FIELD_LABELS = {
     'character_name': 'キャラクター名', 'character_short_name': '略称',
     'max_level': '通常レベル上限', 'max_plus': 'プラス値上限',
     'form_number': '形態番号', 'form_name': '形態名', 'form_short_name': '形態の略称',
+    'required_level': '進化に必要なレベル',
     'hp': '体力', 'attack_power': '攻撃力', 'knockbacks': 'ノックバック回数',
     'movement_speed': '移動速度', 'attack_range': '射程',
     'attack_frequency_frames': '攻撃頻度（F）', 'attack_startup_frames': '攻撃発生（F）',

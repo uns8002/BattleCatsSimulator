@@ -39,6 +39,7 @@ const labels: Record<string, string> = {
   attack_startup_frames: '攻撃発生（F）',
   respawn_frames: '再生産時間（F）',
   production_cost: '生産コスト（円）',
+  required_level: '進化に必要なレベル',
   description_body: '解説',
   form_id: '対象形態',
   effect_target_id: '対象属性',
@@ -273,6 +274,9 @@ export function CharacterEditPage() {
                                 })
                               }
                             />
+                          )}
+                          {field.key === 'required_level' && (
+                            <small>空欄：形態ごとの既定値 ／ 0：レベル表示なし</small>
                           )}
                         </label>
                       );
