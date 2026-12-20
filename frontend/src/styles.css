@@ -218,6 +218,9 @@ main {
 .form-selector button {
   font-size: 14px;
 }
+.form-selector select {
+  font-size: 12px;
+}
 .form-selector button[aria-pressed='true'] {
   border-color: var(--primary);
   box-shadow: inset 0 0 0 1px var(--primary);
@@ -994,7 +997,7 @@ h3 {
   background: white;
   color: #253047;
   font: inherit;
-  font-size: var(--stat-value-font-size);
+  font-size: 12px;
 }
 
 .stat-value-line {
@@ -1083,6 +1086,14 @@ h3 {
 .orb-filters select {
   width: 100%;
   min-width: 0;
+  padding: 0.5rem;
+  border: 1px solid #94a3b8;
+  border-radius: 6px;
+  font: inherit;
+  background: white;
+  color: #172033;
+  font-size: 12px;
+  font-size: 12px;
 }
 .orb-effect-summary li {
   overflow-wrap: anywhere;
