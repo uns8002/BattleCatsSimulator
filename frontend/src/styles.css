@@ -1025,3 +1025,78 @@ h3 {
   height: 100%;
   object-fit: contain;
 }
+
+.orb-identity,
+.orb-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.orb-identity {
+  min-width: 0;
+  flex: 1;
+}
+.orb-actions {
+  flex-shrink: 0;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.orb-icon {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  background: var(--pale);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  display: inline-flex;
+}
+.orb-icon img,
+.orb-icon .image-placeholder {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.orb-slot p,
+.orb-options p {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+.orb-dialog {
+  width: min(720px, calc(100vw - 32px));
+  max-height: 85dvh;
+  overflow: auto;
+}
+.orb-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.orb-filters label {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.orb-filters select {
+  width: 100%;
+  min-width: 0;
+}
+.orb-effect-summary li {
+  overflow-wrap: anywhere;
+}
+
+.conditional-stat-unconfirmed {
+  white-space: normal;
+  color: var(--muted);
+  font-size: 12px;
+}
+.orb-effect-summary {
+  color: #d88400;
+}
+
+.orb-slot .section-heading > .talent,
+.orb-candidate .section-heading > .talent {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

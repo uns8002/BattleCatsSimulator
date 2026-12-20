@@ -1,7 +1,7 @@
 import { effectDisplayName, inheritedEffectTargets } from '../model/effectDisplayName';
 import { canApplyTalents } from '../model/talentApplication';
 import type { CharacterDetailDto, CharacterFormDto } from '../api/characterDto';
-import type { CharacterSettings } from '../model/state';
+import { framesLabel, type CharacterSettings } from '../model/state';
 import { talentEntries, talentProgress, type TalentDisplay } from '../model/characterDisplay';
 import { parseTalentModifiers } from '../model/talentModifiers';
 import { talentEffectDescription } from '../model/talentEffectDescription';
@@ -87,14 +87,14 @@ function TalentCard({
         const corrections = [
           talentEffectDescription(t, p.level, form),
           hasValidParameter('recover_speed_reduction_frames')
-            ? `再生産時間 −${parsed.respawnReductionFrames}F`
+            ? `再生産時間 −${framesLabel(parsed.respawnReductionFrames)}`
             : '',
           hasValidParameter('move_speed_increase')
             ? `移動速度 +${parsed.movementSpeedIncrease}`
             : '',
           hasValidParameter('cost_down') ? `生産コスト −${parsed.productionCostReduction}円` : '',
           hasValidParameter('attack_frequency_reduction_frames')
-            ? `攻撃頻度 −${parsed.attackFrequencyReductionFrames}F`
+            ? `攻撃頻度 −${framesLabel(parsed.attackFrequencyReductionFrames)}`
             : '',
           hasValidParameter('defense_buff_percent')
             ? `体力 ${parsed.percentages.hp >= 0 ? '+' : ''}${parsed.percentages.hp}%`

@@ -6,7 +6,7 @@ function serveProjectImages(server) {
     if (!pathname.startsWith('/images/')) return next();
     // 公開画像のディレクトリ・ファイル名だけを許可。入力スクリーンショットは公開しない。
     if (
-      !/^\/images\/(allies|abilities|effect_targets|effects|materials)\/[A-Za-z0-9_-]+\.png$/.test(
+      !/^\/images\/(allies|abilities|effect_targets|effects|materials|orbs)\/[A-Za-z0-9_-]+\.png$/.test(
         pathname,
       )
     ) {

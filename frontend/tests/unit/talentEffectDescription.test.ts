@@ -11,15 +11,27 @@ const talent = (parameter_values: TalentDto['parameter_values']): TalentDto => (
 });
 
 describe('本能の効果説明', () => {
+  it('呪いの発動確率とレベルごとの効果時間を表示する', () => {
+    const curse = talent({
+      action: 'add',
+      activation_rate_percent: { base: 30, step: 0 },
+      curse_duration_frames: { base: 30, step: 9 },
+    });
+    expect(talentEffectDescription(curse, 0)).toBe('発動確率 0% 効果時間 0F (0.00秒)');
+    expect(talentEffectDescription(curse, 1)).toBe('発動確率 30% 効果時間 39F (1.30秒)');
+    expect(talentEffectDescription(curse, 5)).toBe('発動確率 30% 効果時間 75F (2.50秒)');
+    expect(talentEffectDescription(curse, 10)).toBe('発動確率 30% 効果時間 120F (4.00秒)');
+    expect(talentEffectDescription(curse, 99)).toBe(talentEffectDescription(curse, 10));
+  });
   it('攻撃力ダウンの効果時間と低下率を選択レベルに応じて表示する', () => {
     const weaken = talent({
       activation_rate_percent: { base: 40, step: 0 },
       weaken_duration_frames: { base: 30, step: 9 },
       weaken_attack_reduction_percent: { base: 50, step: 0 },
     });
-    expect(talentEffectDescription(weaken, 0)).toBe('発動確率 0% 効果時間 0F 低下率 0%');
-    expect(talentEffectDescription(weaken, 1)).toBe('発動確率 40% 効果時間 39F 低下率 50%');
-    expect(talentEffectDescription(weaken, 10)).toBe('発動確率 40% 効果時間 120F 低下率 50%');
+    expect(talentEffectDescription(weaken, 0)).toBe('発動確率 0% 効果時間 0F (0.00秒) 低下率 0%');
+    expect(talentEffectDescription(weaken, 1)).toBe('発動確率 40% 効果時間 39F (1.30秒) 低下率 50%');
+    expect(talentEffectDescription(weaken, 10)).toBe('発動確率 40% 効果時間 120F (4.00秒) 低下率 50%');
     expect(talentEffectDescription(weaken, 99)).toBe(talentEffectDescription(weaken, 10));
     weaken.parameter_values = { weaken_attack_reduction_percent: { base: 20, step: 3 } };
     expect(talentEffectDescription(weaken, 10)).toBe('低下率 50%');
@@ -31,16 +43,16 @@ describe('本能の効果説明', () => {
       activation_rate_percent: { base: 40, step: 0 },
       dodge_duration_frames: { base: 10, step: 2 },
     });
-    expect(talentEffectDescription(dodge, 0)).toBe('発動確率 0% 持続時間 0F');
-    expect(talentEffectDescription(dodge, 1)).toBe('発動確率 40% 持続時間 12F');
-    expect(talentEffectDescription(dodge, 10)).toBe('発動確率 40% 持続時間 30F');
-    expect(talentEffectDescription(dodge, 99)).toBe('発動確率 40% 持続時間 30F');
+    expect(talentEffectDescription(dodge, 0)).toBe('発動確率 0% 持続時間 0F (0.00秒)');
+    expect(talentEffectDescription(dodge, 1)).toBe('発動確率 40% 持続時間 12F (0.40秒)');
+    expect(talentEffectDescription(dodge, 10)).toBe('発動確率 40% 持続時間 30F (1.00秒)');
+    expect(talentEffectDescription(dodge, 99)).toBe('発動確率 40% 持続時間 30F (1.00秒)');
   });
-  it.each(['dodge', 'freeze', 'slow', 'weaken'])('%sの時間は100Fを超えても表示する', (kind) => {
+  it.each(['dodge', 'freeze', 'slow', 'weaken', 'curse'])('%sの時間は100Fを超えても表示する', (kind) => {
     const entry = talent({ [`${kind}_duration_frames`]: { base: 0, step: 15 } });
     const label = kind === 'dodge' ? '持続時間' : '効果時間';
-    expect(talentEffectDescription(entry, 10)).toBe(`${label} 150F`);
-    expect(talentEffectDescription(entry, 0)).toBe(`${label} 0F`);
+    expect(talentEffectDescription(entry, 10)).toBe(`${label} 150F (5.00秒)`);
+    expect(talentEffectDescription(entry, 0)).toBe(`${label} 0F (0.00秒)`);
     for (const base of [-1, 1.5, Number.POSITIVE_INFINITY]) {
       expect(
         talentEffectDescription(talent({ [`${kind}_duration_frames`]: { base, step: 0 } }), 1),

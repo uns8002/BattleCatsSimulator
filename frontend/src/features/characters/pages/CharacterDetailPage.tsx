@@ -11,6 +11,8 @@ import { CharacterLevelControl } from '../components/CharacterLevelControl';
 import { CharacterStats } from '../components/CharacterStats';
 import { CharacterTargetsAndEffects } from '../components/CharacterTargetsAndEffects';
 import { CharacterAbilities } from '../components/CharacterAbilities';
+import { CharacterOrbs } from '../components/CharacterOrbs';
+import { activeOrbs } from '../model/orbs';
 import { CharacterTalents } from '../components/CharacterTalents';
 import { CharacterCombos } from '../components/CharacterCombos';
 import { CharacterGachas } from '../components/CharacterGachas';
@@ -80,10 +82,17 @@ export function CharacterDetailPage({
         form={form}
         level={level}
         talentLevels={settings.talents}
+        orbs={activeOrbs(character, form, { ...settings, level })}
       />
       <CharacterTargetsAndEffects form={form} targets={character.effect_target_master} />
       <CharacterAbilities form={form} />
       <CharacterTalents form={form} character={character} settings={settings} onChange={onChange} />
+      <CharacterOrbs
+        character={character}
+        form={form}
+        settings={{ ...settings, level }}
+        onChange={onChange}
+      />
       <CharacterCombos form={form} />
       <CharacterGachas />
       <dialog

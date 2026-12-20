@@ -1,9 +1,10 @@
 import { AssetImage } from '../../../shared/ui/AssetImage';
+import { orbConditionalEffects } from '../model/orbConditionalEffects';
 import { conditionalStats } from '../model/conditionalStats';
 import { useComboSettings } from '../../settings/state/ComboSettingsProvider';
 import { comboBonuses, comboStatStatus } from '../../settings/model/comboSettings';
 import { comboEffectValue } from '../model/comboEffectValue';
-import type { CharacterDetailDto, CharacterFormDto as Form } from '../api/characterDto';
+import type { CharacterDetailDto, CharacterFormDto as Form, OrbDto } from '../api/characterDto';
 import { statValues, talentEntries } from '../model/characterDisplay';
 import { statLabels } from './statLabels';
 
@@ -14,11 +15,13 @@ export function CharacterStats({
   character,
   level,
   talentLevels,
+  orbs = [],
 }: {
   form: Form;
   character: CharacterDetailDto;
   level: number;
   talentLevels: Record<string, number>;
+  orbs?: OrbDto[];
 }) {
   const { settings: treasures } = useTreasureSettings();
   const { selected } = useComboSettings();
@@ -31,7 +34,24 @@ export function CharacterStats({
     treasures,
     comboBonuses(selected, character.character_id),
   );
-  const conditional = conditionalStats(form, character, level, talentLevels, treasures, selected);
+  const conditional = conditionalStats(
+    form,
+    character,
+    level,
+    talentLevels,
+    treasures,
+    selected,
+    orbs,
+  );
+  const orbEffects = orbConditionalEffects(
+    character,
+    form,
+    level,
+    talentLevels,
+    treasures,
+    selected,
+    orbs,
+  );
   const extraValues = { 0: conditional.hp, 1: conditional.attack, 2: conditional.dps };
   return (
     <section className="card character-stats">
@@ -57,6 +77,17 @@ export function CharacterStats({
           </ul>
         </div>
       )}
+      {orbEffects.length > 0 && (
+        <div className="applied-combos orb-effect-summary">
+          <strong>本能玉の効果・条件付きの値</strong>
+          <p>各効果が単独で発動した場合の値です。</p>
+          <ul>
+            {orbEffects.map((text, index) => (
+              <li key={index}>{text}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="stats-grid">
         {statDisplayOrder.map((i) =>
           statLabels[i] === '攻撃範囲' ? null : (
@@ -73,16 +104,18 @@ export function CharacterStats({
                       <span key={`${entry.label}:${index}`}>
                         {index > 0 && ', '}
                         <span
-                          className="conditional-stat-entry"
+                          className={`conditional-stat-entry${entry.note ? ' conditional-stat-unconfirmed' : ''}`}
                           title={entry.label}
-                          aria-label={`${entry.label}：${entry.value === null ? '未提供' : entry.value.toLocaleString('ja-JP')}`}
+                          aria-label={`${entry.label}：${entry.value === null ? (entry.note ?? '未提供') : entry.value.toLocaleString('ja-JP')}`}
                         >
                           {entry.imageKey && (
                             <span className="conditional-stat-icon" aria-hidden="true">
                               <AssetImage imageKey={entry.imageKey} name={entry.label} />
                             </span>
                           )}
-                          {entry.value === null ? '未提供' : entry.value.toLocaleString('ja-JP')}
+                          {entry.value === null
+                            ? (entry.note ?? '未提供')
+                            : entry.value.toLocaleString('ja-JP')}
                         </span>
                       </span>
                     ))}

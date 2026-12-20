@@ -2,7 +2,7 @@
 export function resolveImageUrl(key: string | null): string | null {
   if (
     !key ||
-    !/^(allies|abilities|effect_targets|effects|materials)\/[A-Za-z0-9_-]+\.png$/.test(key)
+    !/^(allies|abilities|effect_targets|effects|materials|orbs)\/[A-Za-z0-9_-]+\.png$/.test(key)
   )
     return null;
   return '/images/' + key;

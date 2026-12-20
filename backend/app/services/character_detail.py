@@ -90,4 +90,19 @@ def get_character_detail(character_id):
                     if form_id not in forms:
                         raise ValueError(f'SQL{number:02}: 取得形態にない関連データがあります')
                     forms[form_id][key].append(item)
+        character['resolved_orb_slots'] = resolve_orb_slots(character)
+        character['orb_types'] = fetch_rows(connection, 13, character_id)
+        character['orbs'] = fetch_rows(connection, 14, character_id)
+        character['orb_ranks'] = fetch_rows(connection, 15, character_id)
         return character
+
+
+def resolve_orb_slots(character):
+    """NULLだけを自動判定する。本能レベルや選択形態には依存しない。"""
+    explicit = character.get('orb_slots')
+    if explicit is not None:
+        if explicit not in (0, 1, 2):
+            raise ValueError('orb_slotsは0〜2またはNULLで指定してください')
+        return explicit
+    types = {t.get('talent_type') for rows in character['talents'].values() for t in rows}
+    return 2 if '002' in types else 1 if '001' in types else 0

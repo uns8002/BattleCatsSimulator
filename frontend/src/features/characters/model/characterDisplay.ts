@@ -13,6 +13,7 @@ import {
   applyAttackFrequencyReduction,
   applyProductionCostReduction,
   applyMovementSpeedIncrease,
+  type TalentModifiers,
 } from './talentModifiers';
 
 const numberLabel = (value: number | null) =>
@@ -28,6 +29,7 @@ export function statNumbers(
   entries: TalentDisplay[] = [],
   treasures?: TreasureSettings,
   combo: ComboStatModifiers = { hp: 0, attackPower: 0 },
+  extraModifiers: TalentModifiers[] = [],
 ) {
   const base = calculateBaseStats(form, level);
   const modifiers = applicableTalents(form, entries).map((entry) =>
@@ -37,13 +39,10 @@ export function statNumbers(
     ? applyTreasureStatModifiers(
         base,
         treasures,
-        modifiers.map((m) => m.percentages),
+        [...modifiers.map((m) => m.percentages), ...extraModifiers],
         combo,
       )
-    : applyTalentModifiers(
-        base,
-        modifiers.map((m) => m.percentages),
-      );
+    : applyTalentModifiers(base, [...modifiers.map((m) => m.percentages), ...extraModifiers]);
   if (!treasures) {
     if (combo.hp && stats.hp !== null) stats.hp = floorProduct([stats.hp, 100 + combo.hp], [100]);
     if (combo.attackPower && stats.attackPower !== null)

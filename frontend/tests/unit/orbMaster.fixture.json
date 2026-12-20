@@ -1,0 +1,739 @@
+{
+  "retrieved_at": "2026-12-20",
+  "orb_types": [
+    {
+      "orb_type_id": 1,
+      "orb_type_code": "attack_up",
+      "orb_type_name": "ダメージアップ",
+      "orb_type_short_name": "ダメージ",
+      "parameter_schema": {
+        "base_attack_add_percent": {
+          "name": "Lv1基準攻撃力に対する加算率",
+          "type": "integer",
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "orb_type_id": 2,
+      "orb_type_code": "damage_resist",
+      "orb_type_name": "ダメージ軽減",
+      "orb_type_short_name": "軽減",
+      "parameter_schema": {
+        "damage_reduction_percent": {
+          "name": "被ダメージ軽減率",
+          "type": "integer",
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "orb_type_id": 3,
+      "orb_type_code": "strong_against",
+      "orb_type_name": "めっぽう強い強化",
+      "orb_type_short_name": "めっぽう",
+      "parameter_schema": {
+        "damage_multiplier_add_percent": {
+          "name": "与ダメージ倍率加算率",
+          "type": "integer",
+          "unit": "%"
+        },
+        "damage_reduction_percent": {
+          "name": "被ダメージ追加軽減率",
+          "type": "integer",
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "orb_type_id": 4,
+      "orb_type_code": "massive_damage",
+      "orb_type_name": "超ダメージ強化",
+      "orb_type_short_name": "超ダメ",
+      "parameter_schema": {
+        "damage_multiplier_add_percent": {
+          "name": "与ダメージ倍率加算率",
+          "type": "integer",
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "orb_type_id": 5,
+      "orb_type_code": "resistant",
+      "orb_type_name": "打たれ強い強化",
+      "orb_type_short_name": "打たれ強い",
+      "parameter_schema": {
+        "damage_reduction_percent": {
+          "name": "被ダメージ追加軽減率",
+          "type": "integer",
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "orb_type_id": 6,
+      "orb_type_code": "resist_surge",
+      "orb_type_name": "烈波ダメージ耐性",
+      "orb_type_short_name": "烈波耐性",
+      "parameter_schema": {
+        "surge_damage_reduction_percent": {
+          "name": "烈波ダメージ軽減率",
+          "type": "integer",
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "orb_type_id": 7,
+      "orb_type_code": "death_mini_surge",
+      "orb_type_name": "デス小烈波",
+      "orb_type_short_name": "デス小烈波",
+      "parameter_schema": {
+        "damage_percent": {
+          "name": "攻撃力に対する小烈波威力",
+          "type": "integer",
+          "unit": "%"
+        },
+        "mini_surge_level": {
+          "name": "小烈波レベル",
+          "type": "integer",
+          "unit": "Lv"
+        },
+        "production_interval": {
+          "name": "能力付与間隔",
+          "type": "integer",
+          "unit": "回"
+        }
+      }
+    },
+    {
+      "orb_type_id": 8,
+      "orb_type_code": "resist_wave",
+      "orb_type_name": "波動ダメージ耐性",
+      "orb_type_short_name": "波動耐性",
+      "parameter_schema": {
+        "wave_damage_reduction_percent": {
+          "name": "波動ダメージ軽減率",
+          "type": "integer",
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "orb_type_id": 9,
+      "orb_type_code": "cashback",
+      "orb_type_name": "キャッシュバック",
+      "orb_type_short_name": "キャッシュバック",
+      "parameter_schema": {
+        "cashback_percent": {
+          "name": "生産コスト返還率",
+          "type": "integer",
+          "unit": "%"
+        },
+        "production_interval": {
+          "name": "能力付与間隔",
+          "type": "integer",
+          "unit": "回"
+        }
+      }
+    },
+    {
+      "orb_type_id": 10,
+      "orb_type_code": "resist_knockback",
+      "orb_type_name": "ふっとばし耐性",
+      "orb_type_short_name": "ふっとばし耐性",
+      "parameter_schema": {
+        "knockback_distance_reduction_percent": {
+          "name": "ふっとばし距離軽減率",
+          "type": "integer",
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "orb_type_id": 11,
+      "orb_type_code": "legend_power_up",
+      "orb_type_name": "レジェンドストーリー強化",
+      "orb_type_short_name": "レジェンド強化",
+      "parameter_schema": {
+        "defense_buff_percent": {
+          "name": "基本体力上昇率",
+          "type": "integer",
+          "unit": "%"
+        },
+        "attack_buff_percent": {
+          "name": "基本攻撃力上昇率",
+          "type": "integer",
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "orb_type_id": 12,
+      "orb_type_code": "colossus_slayer",
+      "orb_type_name": "超生命体特効",
+      "orb_type_short_name": "超生命体特効",
+      "parameter_schema": {
+        "damage_multiplier_percent": {
+          "name": "与ダメージ倍率",
+          "type": "integer",
+          "unit": "%"
+        },
+        "received_damage_multiplier_percent": {
+          "name": "被ダメージ倍率",
+          "type": "integer",
+          "unit": "%"
+        },
+        "production_interval": {
+          "name": "能力付与間隔",
+          "type": "integer",
+          "unit": "回"
+        }
+      }
+    },
+    {
+      "orb_type_id": 13,
+      "orb_type_code": "cannon_charge",
+      "orb_type_name": "にゃんこ砲チャージ",
+      "orb_type_short_name": "砲チャージ",
+      "parameter_schema": {
+        "charge_percent": {
+          "name": "満充填量に対するチャージ率",
+          "type": "number",
+          "unit": "%"
+        },
+        "production_interval": {
+          "name": "能力付与間隔",
+          "type": "integer",
+          "unit": "回"
+        }
+      }
+    },
+    {
+      "orb_type_id": 14,
+      "orb_type_code": "resist_toxic",
+      "orb_type_name": "毒撃ダメージ耐性",
+      "orb_type_short_name": "毒撃耐性",
+      "parameter_schema": {
+        "toxic_damage_reduction_percent": {
+          "name": "毒撃ダメージ軽減率",
+          "type": "integer",
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "orb_type_id": 15,
+      "orb_type_code": "all_attack_dodge",
+      "orb_type_name": "全攻撃無効",
+      "orb_type_short_name": "全攻撃無効",
+      "parameter_schema": {
+        "activation_rate_percent": {
+          "name": "発動確率",
+          "type": "integer",
+          "unit": "%"
+        },
+        "dodge_duration_frames": {
+          "name": "攻撃無効時間",
+          "type": "integer",
+          "unit": "F"
+        },
+        "production_interval": {
+          "name": "能力付与間隔",
+          "type": "integer",
+          "unit": "回"
+        }
+      }
+    },
+    {
+      "orb_type_id": 16,
+      "orb_type_code": "resist_slow",
+      "orb_type_name": "動きを遅くする耐性",
+      "orb_type_short_name": "鈍足耐性",
+      "parameter_schema": {
+        "slow_duration_reduction_percent": {
+          "name": "鈍足時間短縮率",
+          "type": "integer",
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "orb_type_id": 17,
+      "orb_type_code": "resist_curse",
+      "orb_type_name": "古代の呪い耐性",
+      "orb_type_short_name": "呪い耐性",
+      "parameter_schema": {
+        "curse_duration_reduction_percent": {
+          "name": "呪い時間短縮率",
+          "type": "integer",
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "orb_type_id": 18,
+      "orb_type_code": "true_legend_power_up",
+      "orb_type_name": "真レジェンドストーリー強化",
+      "orb_type_short_name": "真レジェンド強化",
+      "parameter_schema": {
+        "defense_buff_percent": {
+          "name": "基本体力上昇率",
+          "type": "integer",
+          "unit": "%"
+        },
+        "attack_buff_percent": {
+          "name": "基本攻撃力上昇率",
+          "type": "integer",
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "orb_type_id": 19,
+      "orb_type_code": "one_surge_counter",
+      "orb_type_name": "１回烈波カウンター",
+      "orb_type_short_name": "１回烈波反撃",
+      "parameter_schema": {
+        "damage_percent": {
+          "name": "攻撃力に対する反撃威力",
+          "type": "integer",
+          "unit": "%"
+        },
+        "max_counter_count": {
+          "name": "最大反撃回数",
+          "type": "integer",
+          "unit": "回"
+        },
+        "production_interval": {
+          "name": "能力付与間隔",
+          "type": "integer",
+          "unit": "回"
+        }
+      }
+    },
+    {
+      "orb_type_id": 20,
+      "orb_type_code": "kill_attack_up",
+      "orb_type_name": "撃破時攻撃力アップ",
+      "orb_type_short_name": "撃破時攻撃力UP",
+      "parameter_schema": {
+        "required_kills": {
+          "name": "必要撃破数",
+          "type": "integer",
+          "unit": "体"
+        },
+        "kill_attack_increase_percent": {
+          "name": "攻撃力上昇率",
+          "type": "integer",
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "orb_type_id": 21,
+      "orb_type_code": "shortened_cooldown",
+      "orb_type_name": "生産時間短縮",
+      "orb_type_short_name": "生産時間短縮",
+      "parameter_schema": {
+        "shortened_cooldown_percent": {
+          "name": "生産短縮率",
+          "type": "integer",
+          "unit": "%"
+        },
+        "production_interval": {
+          "name": "能力付与間隔",
+          "type": "integer",
+          "unit": "回"
+        }
+      }
+    },
+    {
+      "orb_type_id": 22,
+      "orb_type_code": "resist_freeze",
+      "orb_type_name": "動きを止める耐性",
+      "orb_type_short_name": "停止耐性",
+      "parameter_schema": {
+        "freeze_duration_reduction_percent": {
+          "name": "停止時間短縮率",
+          "type": "integer",
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "orb_type_id": 23,
+      "orb_type_code": "resist_weaken",
+      "orb_type_name": "攻撃力ダウン耐性",
+      "orb_type_short_name": "攻撃力ダウン耐性",
+      "parameter_schema": {
+        "weaken_duration_reduction_percent": {
+          "name": "攻撃力ダウン時間短縮率",
+          "type": "integer",
+          "unit": "%"
+        }
+      }
+    },
+    {
+      "orb_type_id": 24,
+      "orb_type_code": "cost_down",
+      "orb_type_name": "生産コスト割引",
+      "orb_type_short_name": "コスト割引",
+      "parameter_schema": {
+        "cost_down_percent": {
+          "name": "生産コスト減少率",
+          "type": "integer",
+          "unit": "%"
+        },
+        "production_interval": {
+          "name": "能力付与間隔",
+          "type": "integer",
+          "unit": "回"
+        }
+      }
+    },
+    {
+      "orb_type_id": 25,
+      "orb_type_code": "first_kill_money_up",
+      "orb_type_name": "初回撃破時お金アップ",
+      "orb_type_short_name": "初回撃破お金UP",
+      "parameter_schema": {
+        "money_increase_percent": {
+          "name": "獲得金額上昇率",
+          "type": "integer",
+          "unit": "%"
+        },
+        "max_trigger_count": {
+          "name": "最大発動回数",
+          "type": "integer",
+          "unit": "回"
+        },
+        "production_interval": {
+          "name": "能力付与間隔",
+          "type": "integer",
+          "unit": "回"
+        }
+      }
+    },
+    {
+      "orb_type_id": 26,
+      "orb_type_code": "resist_explosions",
+      "orb_type_name": "爆波ダメージ耐性",
+      "orb_type_short_name": "爆波耐性",
+      "parameter_schema": {
+        "explosion_damage_reduction_percent": {
+          "name": "爆波ダメージ軽減率",
+          "type": "integer",
+          "unit": "%"
+        }
+      }
+    }
+  ],
+  "orbs": [
+    {
+      "orb_id": 5,
+      "orb_type_id": 1,
+      "effect_target_id": 1,
+      "orb_rank_id": "001",
+      "parameter_values": {
+        "base_attack_add_percent": 500
+      },
+      "image_id": null,
+      "image_url": null
+    },
+    {
+      "orb_id": 45,
+      "orb_type_id": 2,
+      "effect_target_id": 1,
+      "orb_rank_id": "001",
+      "parameter_values": {
+        "damage_reduction_percent": 20
+      },
+      "image_id": null,
+      "image_url": null
+    },
+    {
+      "orb_id": 90,
+      "orb_type_id": 3,
+      "effect_target_id": 1,
+      "orb_rank_id": "001",
+      "parameter_values": {
+        "damage_multiplier_add_percent": 30,
+        "damage_reduction_percent": 10
+      },
+      "image_id": null,
+      "image_url": null
+    },
+    {
+      "orb_id": 130,
+      "orb_type_id": 4,
+      "effect_target_id": 1,
+      "orb_rank_id": "001",
+      "parameter_values": {
+        "damage_multiplier_add_percent": 50
+      },
+      "image_id": null,
+      "image_url": null
+    },
+    {
+      "orb_id": 170,
+      "orb_type_id": 5,
+      "effect_target_id": 1,
+      "orb_rank_id": "001",
+      "parameter_values": {
+        "damage_reduction_percent": 25
+      },
+      "image_id": null,
+      "image_url": null
+    },
+    {
+      "orb_id": 210,
+      "orb_type_id": 6,
+      "effect_target_id": null,
+      "orb_rank_id": "001",
+      "parameter_values": {
+        "surge_damage_reduction_percent": 50
+      },
+      "image_id": null,
+      "image_url": null
+    },
+    {
+      "orb_id": 215,
+      "orb_type_id": 7,
+      "effect_target_id": null,
+      "orb_rank_id": "001",
+      "parameter_values": {
+        "damage_percent": 20,
+        "mini_surge_level": 1,
+        "production_interval": 2
+      },
+      "image_id": null,
+      "image_url": null
+    },
+    {
+      "orb_id": 220,
+      "orb_type_id": 8,
+      "effect_target_id": null,
+      "orb_rank_id": "001",
+      "parameter_values": {
+        "wave_damage_reduction_percent": 50
+      },
+      "image_id": null,
+      "image_url": null
+    },
+    {
+      "orb_id": 225,
+      "orb_type_id": 9,
+      "effect_target_id": null,
+      "orb_rank_id": "001",
+      "parameter_values": {
+        "cashback_percent": 50,
+        "production_interval": 2
+      },
+      "image_id": null,
+      "image_url": null
+    },
+    {
+      "orb_id": 230,
+      "orb_type_id": 10,
+      "effect_target_id": null,
+      "orb_rank_id": "001",
+      "parameter_values": {
+        "knockback_distance_reduction_percent": 50
+      },
+      "image_id": null,
+      "image_url": null
+    },
+    {
+      "orb_id": 235,
+      "orb_type_id": 11,
+      "effect_target_id": null,
+      "orb_rank_id": "001",
+      "parameter_values": {
+        "defense_buff_percent": 50,
+        "attack_buff_percent": 50
+      },
+      "image_id": null,
+      "image_url": null
+    },
+    {
+      "orb_id": 240,
+      "orb_type_id": 12,
+      "effect_target_id": null,
+      "orb_rank_id": "001",
+      "parameter_values": {
+        "damage_multiplier_percent": 160,
+        "received_damage_multiplier_percent": 70,
+        "production_interval": 2
+      },
+      "image_id": null,
+      "image_url": null
+    },
+    {
+      "orb_id": 245,
+      "orb_type_id": 13,
+      "effect_target_id": null,
+      "orb_rank_id": "001",
+      "parameter_values": {
+        "charge_percent": 1.5,
+        "production_interval": 2
+      },
+      "image_id": null,
+      "image_url": null
+    },
+    {
+      "orb_id": 250,
+      "orb_type_id": 14,
+      "effect_target_id": null,
+      "orb_rank_id": "001",
+      "parameter_values": {
+        "toxic_damage_reduction_percent": 50
+      },
+      "image_id": null,
+      "image_url": null
+    },
+    {
+      "orb_id": 255,
+      "orb_type_id": 15,
+      "effect_target_id": null,
+      "orb_rank_id": "001",
+      "parameter_values": {
+        "activation_rate_percent": 10,
+        "dodge_duration_frames": 30,
+        "production_interval": 2
+      },
+      "image_id": null,
+      "image_url": null
+    },
+    {
+      "orb_id": 260,
+      "orb_type_id": 16,
+      "effect_target_id": null,
+      "orb_rank_id": "001",
+      "parameter_values": {
+        "slow_duration_reduction_percent": 50
+      },
+      "image_id": null,
+      "image_url": null
+    },
+    {
+      "orb_id": 265,
+      "orb_type_id": 17,
+      "effect_target_id": null,
+      "orb_rank_id": "001",
+      "parameter_values": {
+        "curse_duration_reduction_percent": 50
+      },
+      "image_id": null,
+      "image_url": null
+    },
+    {
+      "orb_id": 270,
+      "orb_type_id": 18,
+      "effect_target_id": null,
+      "orb_rank_id": "001",
+      "parameter_values": {
+        "defense_buff_percent": 50,
+        "attack_buff_percent": 50
+      },
+      "image_id": null,
+      "image_url": null
+    },
+    {
+      "orb_id": 275,
+      "orb_type_id": 19,
+      "effect_target_id": null,
+      "orb_rank_id": "001",
+      "parameter_values": {
+        "damage_percent": 100,
+        "max_counter_count": 1,
+        "production_interval": 2
+      },
+      "image_id": null,
+      "image_url": null
+    },
+    {
+      "orb_id": 280,
+      "orb_type_id": 20,
+      "effect_target_id": null,
+      "orb_rank_id": "001",
+      "parameter_values": {
+        "required_kills": 10,
+        "kill_attack_increase_percent": 20
+      },
+      "image_id": null,
+      "image_url": null
+    },
+    {
+      "orb_id": 285,
+      "orb_type_id": 21,
+      "effect_target_id": null,
+      "orb_rank_id": "001",
+      "parameter_values": {
+        "shortened_cooldown_percent": 15,
+        "production_interval": 2
+      },
+      "image_id": null,
+      "image_url": null
+    },
+    {
+      "orb_id": 290,
+      "orb_type_id": 22,
+      "effect_target_id": null,
+      "orb_rank_id": "001",
+      "parameter_values": {
+        "freeze_duration_reduction_percent": 50
+      },
+      "image_id": null,
+      "image_url": null
+    },
+    {
+      "orb_id": 295,
+      "orb_type_id": 23,
+      "effect_target_id": null,
+      "orb_rank_id": "001",
+      "parameter_values": {
+        "weaken_duration_reduction_percent": 50
+      },
+      "image_id": null,
+      "image_url": null
+    },
+    {
+      "orb_id": 300,
+      "orb_type_id": 24,
+      "effect_target_id": null,
+      "orb_rank_id": "001",
+      "parameter_values": {
+        "cost_down_percent": 30,
+        "production_interval": 2
+      },
+      "image_id": null,
+      "image_url": null
+    },
+    {
+      "orb_id": 305,
+      "orb_type_id": 25,
+      "effect_target_id": null,
+      "orb_rank_id": "001",
+      "parameter_values": {
+        "money_increase_percent": 40,
+        "max_trigger_count": 1,
+        "production_interval": 2
+      },
+      "image_id": null,
+      "image_url": null
+    },
+    {
+      "orb_id": 310,
+      "orb_type_id": 26,
+      "effect_target_id": null,
+      "orb_rank_id": "001",
+      "parameter_values": {
+        "explosion_damage_reduction_percent": 50
+      },
+      "image_id": null,
+      "image_url": null
+    }
+  ]
+}

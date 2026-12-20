@@ -6,7 +6,7 @@ QUERIES = {
     1: text("""
 SELECT c.character_id, c.character_name, c.character_short_name,
        rarity.value_name AS rarity_name, rarity.value_code AS rarity_code,
-       c.max_level, c.max_plus,
+       c.max_level, c.max_plus, c.orb_slots,
        limited.value_name AS limited_name,
        collaboration.value_name AS collaboration_name
 FROM characters c
@@ -185,5 +185,28 @@ WHERE fc.is_deleted = '0' AND EXISTS (
       )
 )
 ORDER BY fc.form_combo_id, slots.slot_number;
+"""),
+    13: text("""
+SELECT orb_type_id, orb_type_code, orb_type_name, orb_type_short_name, parameter_schema
+FROM orb_types WHERE is_deleted = '0' ORDER BY orb_type_id;
+"""),
+    14: text("""
+SELECT o.orb_id, o.orb_type_id, o.effect_target_id, o.orb_rank_id,
+       o.parameter_values, o.image_id, ia.storage_key AS image_url,
+       gv.game_version AS game_version_name
+FROM orbs o
+JOIN orb_types ot ON ot.orb_type_id = o.orb_type_id AND ot.is_deleted = '0'
+JOIN category_values rank_value ON rank_value.group_id = '007'
+ AND rank_value.value_id = o.orb_rank_id AND rank_value.is_deleted = '0'
+LEFT JOIN effect_targets et ON et.effect_target_id = o.effect_target_id AND et.is_deleted = '0'
+LEFT JOIN image_assets ia ON ia.image_id = o.image_id AND ia.is_deleted = '0'
+LEFT JOIN game_versions gv ON gv.game_version_id = o.game_version_id AND gv.is_deleted = '0'
+WHERE o.is_active = '1' AND o.is_deleted = '0'
+ AND (o.effect_target_id IS NULL OR et.effect_target_id IS NOT NULL)
+ORDER BY o.orb_type_id, o.effect_target_id, o.orb_rank_id, o.orb_id;
+"""),
+    15: text("""
+SELECT value_id AS orb_rank_id, value_name AS orb_rank_name
+FROM category_values WHERE group_id = '007' AND is_deleted = '0' ORDER BY value_id;
 """),
 }

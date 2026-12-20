@@ -3,12 +3,12 @@ import type {
   CharacterFormDto,
   FormComboDto,
   JsonValue,
+  OrbDto,
 } from '../api/characterDto';
 import type { TreasureSettings, TreasureKey } from '../../settings/model/treasureSettings';
 import { statNumbers, talentEntries } from './characterDisplay';
-import { applicableTalents } from './talentApplication';
-import { talentEffectValues } from './talentEffectValues';
-import { overrideIds } from './effectDisplayName';
+import { effectiveTraits } from './effectiveTraits';
+import { orbType, orbNumber } from './orbs';
 import { floorProduct } from './treasureModifiers';
 import { calculateSimpleDps } from './dps';
 import { comboBonuses } from '../../settings/model/comboSettings';
@@ -48,6 +48,7 @@ export interface ConditionalValue {
   imageKey: string | null;
   label: string;
   value: number | null;
+  note?: string;
 }
 export type ConditionalStats = {
   hp: ConditionalValue[];
@@ -60,50 +61,10 @@ function traitsFor(
   character: CharacterDetailDto,
   levels: Record<string, number>,
 ): Trait[] {
-  const traits = new Map<string, Trait>();
-  for (const item of [...(form.effects ?? []), ...(form.abilities ?? [])]) {
-    const effect = 'effect_id' in item;
-    const name = canonical(effect ? item.effect_name : item.ability_name) as Kind;
-    if (!names.includes(name)) continue;
-    const order = effect ? item.attack_order : null;
-    const id = effect ? `effect:${item.effect_id}:${order ?? ''}` : `ability:${item.ability_id}`;
-    traits.set(id, {
-      id,
-      name,
-      imageKey: item.image_url,
-      values: record(item.parameter_values),
-      targets: overrideIds(item.parameter_values),
-      attackOrder: order,
-    });
-  }
-  for (const entry of applicableTalents(form, talentEntries(character))) {
-    const level = Math.min(entry.dto.max_level ?? 0, levels[entry.key] ?? 0);
-    const name = canonical(entry.name) as Kind;
-    if (level <= 0 || !names.includes(name)) continue;
-    const t = entry.dto;
-    const params = record(t.parameter_values);
-    const order = 'effect_id' in t ? (t.attack_order ?? null) : null;
-    const id =
-      'effect_id' in t
-        ? `effect:${t.effect_id}:${order ?? ''}`
-        : 'ability_id' in t
-          ? `ability:${t.ability_id}`
-          : entry.key;
-    const original = traits.get(id);
-    const values = talentEffectValues(t, level, form);
-    if (params.action === 'enhance' && !original) continue;
-    traits.set(id, {
-      id,
-      name,
-      imageKey: original?.imageKey ?? t.image_url,
-      values: values ?? {},
-      targets: overrideIds(t.parameter_values).length
-        ? overrideIds(t.parameter_values)
-        : (original?.targets ?? []),
-      attackOrder: order,
-    });
-  }
-  return [...traits.values()].sort((a, b) => names.indexOf(a.name) - names.indexOf(b.name));
+  return effectiveTraits(form, character, levels)
+    .map((t) => ({ ...t, name: canonical(t.name) as Kind }))
+    .filter((t) => names.includes(t.name))
+    .sort((a, b) => names.indexOf(a.name) - names.indexOf(b.name));
 }
 function comboRate(combos: FormComboDto[], name: string, unit: string) {
   const keys = {
@@ -132,6 +93,7 @@ export function conditionalStats(
   talentLevels: Record<string, number>,
   treasures: TreasureSettings,
   combos: FormComboDto[],
+  orbs: OrbDto[] = [],
 ): ConditionalStats {
   const result: ConditionalStats = { hp: [], attack: [], dps: [] };
   const { stats, frequency, dps } = statNumbers(
@@ -159,14 +121,58 @@ export function conditionalStats(
           name: t.effect_target_name,
         }));
     const groups = new Map<number, string[]>();
-    if (conditional || !targets.length) groups.set(0, []);
-    else
+    const targetIds = new Map<number, number>();
+    if (conditional || !targets.length) {
+      groups.set(0, []);
+      if (conditional)
+        for (const orb of orbs) {
+          if (
+            orbType(character, orb)?.orb_type_code !== 'attack_up' ||
+            orb.effect_target_id === null
+          )
+            continue;
+          const target =
+            character.effect_target_master?.find((t) => t.effect_target_id === orb.effect_target_id)
+              ?.effect_target_name ??
+            form.effect_targets?.find((t) => t.effect_target_id === orb.effect_target_id)
+              ?.effect_target_name ??
+            `属性${orb.effect_target_id}`;
+          groups.set(orb.effect_target_id, [target]);
+          targetIds.set(orb.effect_target_id, orb.effect_target_id);
+        }
+    } else
       for (const target of targets) {
         const fruit = fruitKeys[target.name];
         const rate = fruit ? treasures.treasures[fruit] : 0;
-        groups.set(rate, [...(groups.get(rate) ?? []), target.name]);
+        const key = orbs.length ? target.id : rate;
+        groups.set(key, [...(groups.get(key) ?? []), target.name]);
+        targetIds.set(key, target.id);
       }
-    for (const [fruit, targetNames] of groups) {
+    for (const [groupKey, targetNames] of groups) {
+      const fruit =
+        orbs.length && targetNames.length
+          ? fruitKeys[targetNames[0]]
+            ? treasures.treasures[fruitKeys[targetNames[0]]]
+            : 0
+          : groupKey;
+      const targetId = targetIds.get(groupKey);
+      const matching = orbs.filter(
+        (o) => o.effect_target_id === null || o.effect_target_id === targetId,
+      );
+      const enhancementCode = (
+        {
+          超ダメージ: 'massive_damage',
+          めっぽう強い: 'strong_against',
+          打たれ強い: 'resistant',
+        } as Record<string, string>
+      )[trait.name];
+      const enhanced = matching.filter(
+        (o) => orbType(character, o)?.orb_type_code === enhancementCode,
+      );
+      const multiplierAdd = enhanced.reduce(
+        (sum, o) => sum + orbNumber(o, 'damage_multiplier_add_percent'),
+        0,
+      );
       const label =
         trait.name +
         (targetNames.length ? `（${targetNames.join('・')}）` : '') +
@@ -207,16 +213,45 @@ export function conditionalStats(
           attack = { top: [3], bottom: [1] };
           break;
       }
+      if (attack && multiplierAdd && !boost) {
+        // 効果コンボとの計算順は未確認なので、併用時の値は下で未確認表示にする。
+        const denominator = attack.bottom.reduce((n, v) => n * v, 1);
+        const numerator = attack.top.reduce((n, v) => n * v, 1);
+        attack = {
+          top: [numerator * 100 + multiplierAdd * denominator],
+          bottom: [denominator, 100],
+        };
+      }
+      let hpNote: string | undefined =
+        enhanced.length && boost ? '強化玉と効果コンボの計算順未確認' : undefined;
+      if (hp) {
+        const reductions = matching.filter(
+          (o) => orbType(character, o)?.orb_type_code === 'damage_resist' || enhanced.includes(o),
+        );
+        if (new Set(reductions.map((o) => o.orb_type_id)).size !== reductions.length)
+          hpNote = '同種軽減玉の重複計算未確認';
+        for (const o of reductions) {
+          hp.top.push(100);
+          hp.bottom.push(100 - orbNumber(o, 'damage_reduction_percent'));
+        }
+      }
       if (attack !== undefined) {
+        const note = multiplierAdd && boost ? '強化玉と効果コンボの計算順未確認' : undefined;
         // 打撃ごとの攻撃力が未提供なので、特定の一撃のみの効果を総攻撃力へ掛けない。
-        const value =
-          stats.attackPower === null || attack === null || trait.attackOrder !== null
+        let value =
+          stats.attackPower === null || attack === null || trait.attackOrder !== null || !!note
             ? null
             : floorProduct([stats.attackPower, ...attack.top], attack.bottom);
-        result.attack.push({ label, value, imageKey: trait.imageKey });
+        const add = matching
+          .filter((o) => orbType(character, o)?.orb_type_code === 'attack_up')
+          .reduce((sum, o) => sum + orbNumber(o, 'base_attack_add_percent'), 0);
+        if (value !== null && add && form.attack_power !== null)
+          value += floorProduct([form.attack_power, add], [100]);
+        result.attack.push({ label, value, imageKey: trait.imageKey, note });
         result.dps.push({
           imageKey: trait.imageKey,
           label,
+          note,
           value: dps === null ? null : calculateSimpleDps(value, frequency),
         });
       }
@@ -224,11 +259,49 @@ export function conditionalStats(
         result.hp.push({
           imageKey: trait.imageKey,
           label: label + '・実質体力',
+          note: hpNote,
           value:
-            stats.hp === null || hp.bottom.some((value) => value <= 0)
+            stats.hp === null || !!hpNote || hp.bottom.some((value) => value <= 0)
               ? null
               : floorProduct([stats.hp, ...hp.top], hp.bottom),
         });
+    }
+  }
+  // 効果を持たないキャラクターも対象属性ごとの通常ダメージ・実質体力を表示する。
+  for (const targetId of new Set(orbs.map((o) => o.effect_target_id))) {
+    const matching = orbs.filter((o) => o.effect_target_id === targetId);
+    const target =
+      targetId === null
+        ? '全属性'
+        : (character.effect_target_master?.find((t) => t.effect_target_id === targetId)
+            ?.effect_target_name ?? `属性${targetId}`);
+    const damageOrbs = matching.filter((o) => orbType(character, o)?.orb_type_code === 'attack_up');
+    if (damageOrbs.length) {
+      const add = damageOrbs.reduce((sum, o) => sum + orbNumber(o, 'base_attack_add_percent'), 0);
+      const value =
+        stats.attackPower === null || form.attack_power === null
+          ? null
+          : stats.attackPower + floorProduct([form.attack_power, add], [100]);
+      const label = `本能玉（${target}）通常ダメージ`;
+      result.attack.push({ imageKey: null, label, value });
+      result.dps.push({
+        imageKey: null,
+        label,
+        value: dps === null ? null : calculateSimpleDps(value, frequency),
+      });
+    }
+    const resist = matching.filter((o) => orbType(character, o)?.orb_type_code === 'damage_resist');
+    if (resist.length) {
+      const bottom = resist.map((o) => 100 - orbNumber(o, 'damage_reduction_percent'));
+      result.hp.push({
+        imageKey: null,
+        label: `本能玉（${target}）実質体力`,
+        note: resist.length > 1 ? '同種軽減玉の重複計算未確認' : undefined,
+        value:
+          stats.hp === null || resist.length > 1 || bottom.some((v) => v <= 0)
+            ? null
+            : floorProduct([stats.hp, ...resist.map(() => 100)], bottom),
+      });
     }
   }
   return result;

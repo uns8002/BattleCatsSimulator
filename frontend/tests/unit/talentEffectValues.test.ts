@@ -72,7 +72,7 @@ describe('形態の基礎値に本能の強化分を加算', () => {
         target_override: [6],
       },
     };
-    expect(talentEffectDescription(enhanced, 10, selected)).toBe('発動確率 40% 効果時間 140F');
+    expect(talentEffectDescription(enhanced, 10, selected)).toBe('発動確率 40% 効果時間 140F (4.67秒)');
     expect(talentEffectValues(enhanced, 10, selected)).not.toHaveProperty('target_override');
   });
 
@@ -102,17 +102,17 @@ describe('形態の基礎値に本能の強化分を加算', () => {
       ],
     };
     expect(talentEffectDescription(weakened, 0, selected)).toBe(
-      '発動確率 30% 効果時間 90F 低下率 20%',
+      '発動確率 30% 効果時間 90F (3.00秒) 低下率 20%',
     );
     expect(talentEffectDescription(weakened, 10, selected)).toBe(
-      '発動確率 40% 効果時間 170F 低下率 40%',
+      '発動確率 40% 効果時間 170F (5.67秒) 低下率 40%',
     );
   });
   it('Lv0・Lv1・Lv10で基礎値と強化分を表示し、未強化項目を保持する', () => {
     const before = JSON.stringify({ talent, form });
-    expect(talentEffectDescription(talent, 0, form)).toBe('発動確率 40% 効果時間 90F');
-    expect(talentEffectDescription(talent, 1, form)).toBe('発動確率 40% 効果時間 95F');
-    expect(talentEffectDescription(talent, 10, form)).toBe('発動確率 40% 効果時間 140F');
+    expect(talentEffectDescription(talent, 0, form)).toBe('発動確率 40% 効果時間 90F (3.00秒)');
+    expect(talentEffectDescription(talent, 1, form)).toBe('発動確率 40% 効果時間 95F (3.17秒)');
+    expect(talentEffectDescription(talent, 10, form)).toBe('発動確率 40% 効果時間 140F (4.67秒)');
     expect(talentEffectValues(talent, 99, form)).toEqual(talentEffectValues(talent, 10, form));
     expect(JSON.stringify({ talent, form })).toBe(before);
   });
@@ -171,7 +171,7 @@ describe('形態の基礎値に本能の強化分を加算', () => {
       ...talent,
       parameter_values: { action: 'add', slow_duration_frames: { base: 0, step: 5 } },
     };
-    expect(talentEffectDescription(added, 0, form)).toBe('効果時間 0F');
-    expect(talentEffectDescription(added, 10, form)).toBe('効果時間 50F');
+    expect(talentEffectDescription(added, 0, form)).toBe('効果時間 0F (0.00秒)');
+    expect(talentEffectDescription(added, 10, form)).toBe('効果時間 50F (1.67秒)');
   });
 });

@@ -1,12 +1,14 @@
 import type { CharacterFormDto, TalentDto } from '../api/characterDto';
 import { talentEffectValues } from './talentEffectValues';
+import { framesLabel } from './state';
 
 const labels: Record<string, (value: number) => string> = {
   activation_rate_percent: (value) => `発動確率 ${value}%`,
-  dodge_duration_frames: (value) => `持続時間 ${value}F`,
-  freeze_duration_frames: (value) => `効果時間 ${value}F`,
-  slow_duration_frames: (value) => `効果時間 ${value}F`,
-  weaken_duration_frames: (value) => `効果時間 ${value}F`,
+  dodge_duration_frames: (value) => `持続時間 ${framesLabel(value)}`,
+  freeze_duration_frames: (value) => `効果時間 ${framesLabel(value)}`,
+  slow_duration_frames: (value) => `効果時間 ${framesLabel(value)}`,
+  curse_duration_frames: (value) => `効果時間 ${framesLabel(value)}`,
+  weaken_duration_frames: (value) => `効果時間 ${framesLabel(value)}`,
   weaken_attack_reduction_percent: (value) => `低下率 ${value}%`,
   wave_level: (value) => `波動Lv${value}`,
   strengthen_trigger_hp_percent: (value) => `体力 ${value}%`,

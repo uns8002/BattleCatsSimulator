@@ -61,6 +61,50 @@ export function isCharacterDto(v: unknown): v is CharacterDetailDto {
       if (total !== null) return false;
     } else if (total !== (normal as number) + (plus as number)) return false;
   }
+  if (
+    v.orb_slots !== undefined &&
+    v.orb_slots !== null &&
+    ![0, 1, 2].includes(v.orb_slots as number)
+  )
+    return false;
+  if (v.resolved_orb_slots !== undefined && ![0, 1, 2].includes(v.resolved_orb_slots as number))
+    return false;
+  if (
+    v.orb_types !== undefined &&
+    (!Array.isArray(v.orb_types) ||
+      !v.orb_types.every(
+        (t) =>
+          object(t) &&
+          id(t.orb_type_id) &&
+          text(t.orb_type_code) &&
+          text(t.orb_type_name) &&
+          text(t.orb_type_short_name) &&
+          parameter(t.parameter_schema),
+      ))
+  )
+    return false;
+  if (
+    v.orb_ranks !== undefined &&
+    (!Array.isArray(v.orb_ranks) ||
+      !v.orb_ranks.every((r) => object(r) && text(r.orb_rank_id) && text(r.orb_rank_name)))
+  )
+    return false;
+  if (
+    v.orbs !== undefined &&
+    (!Array.isArray(v.orbs) ||
+      !v.orbs.every(
+        (o) =>
+          object(o) &&
+          id(o.orb_id) &&
+          id(o.orb_type_id) &&
+          (o.effect_target_id === null || id(o.effect_target_id)) &&
+          text(o.orb_rank_id) &&
+          parameter(o.parameter_values) &&
+          (o.image_id === null || id(o.image_id)) &&
+          nullableText(o.image_url),
+      ))
+  )
+    return false;
   const formIds = new Set<number>();
   return (
     (v.talents === null ||

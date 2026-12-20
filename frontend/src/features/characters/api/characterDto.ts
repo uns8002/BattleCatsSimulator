@@ -31,6 +31,7 @@ export interface AbilityDto {
   parameter_values: JsonValue;
 }
 export interface TalentDto {
+  talent_type?: string;
   image_url: string | null;
   talent_type_name: string | null;
   max_level: number | null;
@@ -109,7 +110,28 @@ export interface LevelLimits {
   max_plus: number | null;
   max_total_level: number | null;
 }
+export interface OrbTypeDto {
+  orb_type_id: number;
+  orb_type_code: string;
+  orb_type_name: string;
+  orb_type_short_name: string;
+  parameter_schema: JsonValue;
+}
+export interface OrbDto {
+  orb_id: number;
+  orb_type_id: number;
+  effect_target_id: number | null;
+  orb_rank_id: string;
+  parameter_values: JsonValue;
+  image_id: number | null;
+  image_url: string | null;
+}
 export interface CharacterDetailDto {
+  orb_slots?: number | null;
+  resolved_orb_slots?: number;
+  orb_types?: OrbTypeDto[];
+  orbs?: OrbDto[];
+  orb_ranks?: { orb_rank_id: string; orb_rank_name: string }[];
   level_limits?: LevelLimits;
   effect_target_master?: EffectTargetMasterDto[];
   character_id: number;

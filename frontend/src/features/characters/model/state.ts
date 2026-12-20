@@ -11,4 +11,5 @@ export function framesLabel(frames: number): string {
 export interface CharacterSettings {
   level: number;
   talents: Record<string, number>;
+  orbs?: Record<string, number | null>;
 }

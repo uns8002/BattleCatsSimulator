@@ -11,7 +11,7 @@ import tempfile
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
-IMAGE_DIRS = ('allies', 'abilities', 'effect_targets', 'effects', 'materials')
+IMAGE_DIRS = ('allies', 'abilities', 'effect_targets', 'effects', 'materials', 'orbs')
 
 
 def add_public_file(archive, source, name):

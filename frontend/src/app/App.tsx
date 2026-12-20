@@ -56,6 +56,7 @@ export function App() {
   const [settings, setSettings] = useState<CharacterSettings>({
     level: 1,
     talents: {},
+    orbs: {},
   });
   return (
     <TreasureSettingsProvider>
