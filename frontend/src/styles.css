@@ -452,6 +452,8 @@ dialog::backdrop {
   min-width: 44px;
   min-height: 44px;
   font-size: 24px;
+  border: none;
+  background: none;
 }
 .treasure-settings section + section {
   margin-top: 24px;
@@ -1065,6 +1067,7 @@ h3 {
   width: min(720px, calc(100vw - 32px));
   max-height: 85dvh;
   overflow: auto;
+  padding: 0 16px 16px;
 }
 .orb-filters {
   display: flex;

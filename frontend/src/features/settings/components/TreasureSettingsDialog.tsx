@@ -23,7 +23,7 @@ export function TreasureSettingsDialog() {
           <h2 id="treasure-title">お宝設定</h2>
           <button
             type="button"
-            autoFocus
+            tabIndex={-1}
             aria-label="お宝設定を閉じる"
             onClick={() => dialog.current?.close()}
           >

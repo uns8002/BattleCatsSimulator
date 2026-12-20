@@ -27,7 +27,7 @@ export function ComboSettingsDialog() {
           <h2 id="combo-settings-title">にゃんコンボ設定</h2>
           <button
             type="button"
-            autoFocus
+            tabIndex={-1}
             aria-label="にゃんコンボ設定を閉じる"
             onClick={() => dialog.current?.close()}
           >
