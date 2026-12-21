@@ -2,7 +2,7 @@ import type { CharacterFormDto, TalentDto } from '../api/characterDto';
 import { talentEffectValues } from './talentEffectValues';
 import { framesLabel } from './state';
 
-const labels: Record<string, (value: number) => string> = {
+export const effectValueLabels: Record<string, (value: number) => string> = {
   activation_rate_percent: (value) => `発動確率 ${value}%`,
   dodge_duration_frames: (value) => `持続時間 ${framesLabel(value)}`,
   freeze_duration_frames: (value) => `効果時間 ${framesLabel(value)}`,
@@ -59,7 +59,7 @@ export function talentEffectDescription(
     Math.max(0, Number.isFinite(selectedLevel) ? Math.trunc(selectedLevel) : 0),
   );
   const descriptions: string[] = [];
-  for (const [key, label] of Object.entries(labels)) {
+  for (const [key, label] of Object.entries(effectValueLabels)) {
     if (!Object.hasOwn(parameters, key)) continue;
     const value = parameters[key];
     if (
