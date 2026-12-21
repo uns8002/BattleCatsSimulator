@@ -451,12 +451,27 @@ dialog::backdrop {
   padding: 8px 0;
   z-index: 1;
 }
-.treasure-heading button {
+.orb-dialog .treasure-heading button {
   min-width: 44px;
   min-height: 44px;
   font-size: 24px;
   border: none;
   background: none;
+  outline: none;
+}
+.orb-dialog .treasure-heading button:focus-visible {
+  outline: none;
+}
+.treasure-dialog .treasure-heading button {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 24px;
+  border: none;
+  background: none;
+  outline: none;
+}
+.treasure-dialog .treasure-heading button:focus-visible {
+  outline: none;
 }
 .treasure-settings section + section {
   margin-top: 24px;

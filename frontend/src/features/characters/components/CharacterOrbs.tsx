@@ -123,9 +123,12 @@ export function CharacterOrbs({
         className="orb-dialog"
         aria-labelledby="orb-dialog-title"
         onClick={(e) => {
-          if (e.target === e.currentTarget) dialog.current?.close();
+          if (e.currentTarget.open && e.target === e.currentTarget) dialog.current?.close();
         }}
       >
+        <div style={{ display: 'none' }}>
+          <button autoFocus type="button" aria-hidden="true" />
+        </div>
         <div className="section-heading treasure-heading">
           <h2 id="orb-dialog-title">本能玉を選択</h2>
           <button
@@ -140,7 +143,7 @@ export function CharacterOrbs({
         <div className="orb-filters">
           <label>
             本能玉種別
-            <select autoFocus value={typeFilter} onChange={(e) => setType(e.target.value)}>
+            <select value={typeFilter} onChange={(e) => setType(e.target.value)}>
               <option value="">すべて</option>
               {character.orb_types
                 ?.filter((t) => catalog.some((o) => o.orb_type_id === t.orb_type_id))
@@ -152,7 +155,7 @@ export function CharacterOrbs({
             </select>
           </label>
           <label>
-            効果対象
+            ターゲット
             <select value={targetFilter} onChange={(e) => setTarget(e.target.value)}>
               <option value="">すべて</option>
               {catalog.some((o) => o.effect_target_id === null) && (
