@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import type { JsonValue } from '../api/characterDto';
-import { effectValueLabels } from '../model/talentEffectDescription';
+import { effectValueLabels, surgeRangeLabel } from '../model/talentEffectDescription';
 import { framesLabel } from '../model/state';
 import { IconBadge } from '../../../shared/ui/IconBadge';
 
@@ -20,6 +20,19 @@ function parameterDescription(parameters: JsonValue): string {
   const values = Object.entries(parameters)
     .filter(([key]) => !['action', 'target_override', 'schema_version'].includes(key))
     .map(([key, value]) => {
+      for (const prefix of ['surge', 'mini_surge']) {
+        const start = parameters[`${prefix}_start_range`];
+        const end = parameters[`${prefix}_end_range`];
+        if (
+          typeof start === 'number' &&
+          Number.isFinite(start) &&
+          typeof end === 'number' &&
+          Number.isFinite(end)
+        ) {
+          if (key === `${prefix}_start_range`) return surgeRangeLabel(start, end);
+          if (key === `${prefix}_end_range`) return '';
+        }
+      }
       if (typeof value === 'number' && Number.isFinite(value)) {
         if (effectValueLabels[key]) return effectValueLabels[key](value);
         const formatted = key.endsWith('_frames')
@@ -29,7 +42,7 @@ function parameterDescription(parameters: JsonValue): string {
       }
       return `${additionalLabels[key] ?? key}：${value === null ? '未提供' : typeof value === 'object' ? JSON.stringify(value) : String(value)}`;
     });
-  return values.join(' / ');
+  return values.filter(Boolean).join(' / ');
 }
 
 export function CharacterTraitSection({
