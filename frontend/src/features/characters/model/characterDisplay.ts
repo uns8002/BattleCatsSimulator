@@ -49,13 +49,13 @@ export function statNumbers(
       stats.attackPower = floorProduct([stats.attackPower, 100 + combo.attackPower], [100]);
   }
   const frequency = modifiers.some((m) =>
-    m.invalidParameters.includes('attack_frequency_reduction_frames'),
+    m.invalidParameters.includes('attack_interval_reduction_percent'),
   )
     ? null
     : applyAttackFrequencyReduction(
         form.attack_frequency_frames,
         form.attack_startup_frames,
-        modifiers.reduce((sum, m) => sum + m.attackFrequencyReductionFrames, 0),
+        modifiers.reduce((sum, m) => sum + m.attackIntervalReductionPercent, 0),
       );
   const talentProductionCost = modifiers.some((m) => m.invalidParameters.includes('cost_down'))
     ? null

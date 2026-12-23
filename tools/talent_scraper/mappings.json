@@ -114,12 +114,12 @@
     "master_table": "abilities",
     "master_code": "attack_frequency_up",
     "parameter_keys": [
-      "attack_frequency_reduction_frames"
+      "attack_interval_reduction_percent"
     ],
     "action": "add",
     "attack_order": null,
     "provisional": true,
-    "conversion": "attack_frequency_percent_to_frames"
+    "conversion": "attack_interval_percent"
   },
   {
     "source_name": "波動ダメージ無効",

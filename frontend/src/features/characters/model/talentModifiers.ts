@@ -11,7 +11,7 @@ const parameterStats: Record<string, Stat> = {
 
 export function parseTalentModifiers(talent: TalentDto, selectedLevel: number) {
   const percentages: TalentModifiers = { hp: 0, attackPower: 0 };
-  let attackFrequencyReductionFrames = 0;
+  let attackIntervalReductionPercent = 0;
   let productionCostReduction = 0;
   let movementSpeedIncrease = 0;
   let respawnReductionFrames = 0;
@@ -25,7 +25,7 @@ export function parseTalentModifiers(talent: TalentDto, selectedLevel: number) {
   if (!parameters || typeof parameters !== 'object' || Array.isArray(parameters)) {
     return {
       percentages,
-      attackFrequencyReductionFrames,
+      attackIntervalReductionPercent,
       productionCostReduction,
       movementSpeedIncrease,
       respawnReductionFrames,
@@ -39,7 +39,7 @@ export function parseTalentModifiers(talent: TalentDto, selectedLevel: number) {
       key !== 'recover_speed_reduction_frames' &&
       key !== 'move_speed_increase' &&
       key !== 'cost_down' &&
-      key !== 'attack_frequency_reduction_frames' &&
+      key !== 'attack_interval_reduction_percent' &&
       !Object.hasOwn(parameterStats, key)
     ) {
       unsupportedParameters.push(key);
@@ -72,14 +72,14 @@ export function parseTalentModifiers(talent: TalentDto, selectedLevel: number) {
     } else if (key === 'cost_down') {
       if (!Number.isSafeInteger(rate) || rate < 0) invalidParameters.push(key);
       else if (level > 0) productionCostReduction += rate;
-    } else if (key === 'attack_frequency_reduction_frames') {
-      if (!Number.isInteger(rate) || rate < 0) invalidParameters.push(key);
-      else if (level > 0) attackFrequencyReductionFrames += rate;
+    } else if (key === 'attack_interval_reduction_percent') {
+      if (!Number.isInteger(rate) || rate < 0 || rate > 100) invalidParameters.push(key);
+      else if (level > 0) attackIntervalReductionPercent += rate;
     } else if (level > 0) percentages[parameterStats[key]] += rate;
   }
   return {
     percentages,
-    attackFrequencyReductionFrames,
+    attackIntervalReductionPercent,
     productionCostReduction,
     movementSpeedIncrease,
     respawnReductionFrames,
@@ -105,7 +105,7 @@ export function applyTalentModifiers(
   };
 }
 
-// 保存された短縮量Fを使用。%→Fは収集ツールのユーザー指定式で各Lv検証済み。
+// 攻撃発生後の間隔に短縮率を適用し、短縮フレーム数を四捨五入する。
 export function applyAttackFrequencyReduction(
   frequency: number | null,
   startup: number | null,
@@ -121,10 +121,11 @@ export function applyAttackFrequencyReduction(
     startup < 0 ||
     reduction < 0 ||
     frequency <= 0 ||
-    frequency - reduction < startup
+    reduction > 100 ||
+    frequency < startup
   )
     return null;
-  return frequency - reduction;
+  return frequency - Math.floor(((frequency - startup) * reduction) / 100 + 0.5);
 }
 
 // cost_downは換算済みの減少額（円）。ここでは1.5倍しない。

@@ -49,11 +49,11 @@ class CoreTests(unittest.TestCase):
         db = {'forms': {'rows': [{'character_id': 273, 'form_id': 748, 'form_name': 'test',
               'attack_frequency_frames': 279, 'attack_startup_frames': 80}]}}
         converted = s.convert_frequency(calc, db, {'character_id': 273})
-        self.assertEqual((converted['base'], converted['step']), (0, 6))
-        self.assertEqual(converted['levels'], {str(i): 6*i for i in range(1, 11)})
+        self.assertEqual((converted['base'], converted['step']), (0, 3))
+        self.assertEqual(converted['levels'], {str(i): 3*i for i in range(1, 11)})
         db['forms']['rows'][0]['attack_frequency_frames'] = 191
-        with self.assertRaises(s.ReviewError):
-            s.convert_frequency(calc, db, {'character_id': 273})
+        self.assertEqual(s.convert_frequency(calc, db, {'character_id': 273}), calc)
+        self.assertEqual(s.convert_frequency(calc, {}, {}), calc)
         for frequency, startup, rate in [(None, 80, 30), (79, 80, 30), (279, 80, 101)]:
             with self.assertRaises(s.ReviewError):
                 s.frequency_reduction(frequency, startup, rate)

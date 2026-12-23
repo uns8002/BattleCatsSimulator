@@ -268,28 +268,9 @@ def frequency_reduction(frequency, startup, percent):
 def convert_frequency(calc, db, identity):
     if calc['unit'] != '%' or calc['max_unit'] != '%':
         raise ReviewError('攻撃間隔短縮の取得単位が%でない')
-    forms = [f for f in rows(db, 'forms') if f['character_id'] == identity['character_id']]
-    if not forms:
-        raise ReviewError('攻撃間隔短縮の基準形態がない')
-    previews = []
-    for form in forms:
-        levels = {}
-        for lv, percent in calc['levels'].items():
-            reduction, frequency = frequency_reduction(form.get('attack_frequency_frames'), form.get('attack_startup_frames'), percent)
-            levels[lv] = {'reduction_percent': percent, 'reduction_frames': reduction, 'result_frames': frequency}
-        previews.append({'form_id': form['form_id'], 'form_name': form['form_name'],
-                         'attack_frequency_frames': form['attack_frequency_frames'],
-                         'attack_startup_frames': form['attack_startup_frames'], 'levels': levels})
-    reductions = {lv: v['reduction_frames'] for lv, v in previews[0]['levels'].items()}
-    if any({lv: v['reduction_frames'] for lv, v in p['levels'].items()} != reductions for p in previews):
-        raise ReviewError('形態ごとの短縮Fが異なるためキャラクター共通の本能値に保存不可')
-    levels = sorted(map(int, reductions))
-    converted = calculate(reductions[str(levels[0])], reductions[str(levels[-1])], levels[0], levels[-1], 'F', 'F')
-    if converted['levels'] != reductions:
-        raise ReviewError('四捨五入後の各Lv短縮Fを既存base/step構造で正確に表現できない')
-    return {**calc, **converted, 'minimum': reductions[str(levels[0])],
-            'maximum': reductions[str(levels[-1])], 'unit': 'F', 'max_unit': 'F',
-            'source_percent_calculation': calc, 'frequency_preview': previews}
+    if any(not 0 <= value <= 100 for value in calc['levels'].values()):
+        raise ReviewError('短縮率が0〜100%の範囲外')
+    return calc
 
 
 def convert_freeze(item):
@@ -510,7 +491,7 @@ def normalize(item, db, identity, duplicate=False, mappings=(), actor='batch'):
                 schema = {}
                 reasons.append('parameter_schema JSON不正')
             values = {}
-            if mapping.get('conversion') == 'attack_frequency_percent_to_frames':
+            if mapping.get('conversion') == 'attack_interval_percent':
                 try:
                     if len(result['calculations']) != 1:
                         raise ReviewError('攻撃間隔短縮の数値範囲が一意でない')

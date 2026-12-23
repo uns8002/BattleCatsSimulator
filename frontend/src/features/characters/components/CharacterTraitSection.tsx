@@ -12,6 +12,8 @@ const additionalLabels: Record<string, string> = {
   surge_end: '烈波終了位置',
   duration_frames: '効果時間',
   damage_reduction_percent: 'ダメージ軽減率',
+  attack_range_min: '範囲開始',
+  attack_range_max: '範囲終了',
 };
 
 function parameterDescription(parameters: JsonValue): string {
@@ -20,17 +22,21 @@ function parameterDescription(parameters: JsonValue): string {
   const values = Object.entries(parameters)
     .filter(([key]) => !['action', 'target_override', 'schema_version'].includes(key))
     .map(([key, value]) => {
-      for (const prefix of ['surge', 'mini_surge']) {
-        const start = parameters[`${prefix}_start_range`];
-        const end = parameters[`${prefix}_end_range`];
+      for (const [startKey, endKey] of [
+        ['surge_start_range', 'surge_end_range'],
+        ['mini_surge_start_range', 'mini_surge_end_range'],
+        ['attack_range_min', 'attack_range_max'],
+      ]) {
+        const start = parameters[startKey];
+        const end = parameters[endKey];
         if (
           typeof start === 'number' &&
           Number.isFinite(start) &&
           typeof end === 'number' &&
           Number.isFinite(end)
         ) {
-          if (key === `${prefix}_start_range`) return surgeRangeLabel(start, end);
-          if (key === `${prefix}_end_range`) return '';
+          if (key === startKey) return surgeRangeLabel(start, end);
+          if (key === endKey) return '';
         }
       }
       if (typeof value === 'number' && Number.isFinite(value)) {

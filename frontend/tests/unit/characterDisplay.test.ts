@@ -214,7 +214,7 @@ describe('JSON表示・NP集計', () => {
 });
 
 describe('攻撃間隔短縮（暫定）', () => {
-  it('Lv0は未適用、Lv10は279F→219F、攻撃発生は80Fを維持してDPSに反映', () => {
+  it('Lv0は未適用、Lv10は279F→160F、攻撃発生は80Fを維持してDPSに反映', () => {
     const form = {
       ...fixture.forms[0],
       form_number: 3,
@@ -224,19 +224,19 @@ describe('攻撃間隔短縮（暫定）', () => {
     const dto = {
       ...fixture.talents!.abilities![0],
       max_level: 10,
-      parameter_values: { action: 'add', attack_frequency_reduction_frames: { base: 0, step: 6 } },
+      parameter_values: { action: 'add', attack_interval_reduction_percent: { base: 0, step: 6 } },
     };
     const entries = [{ key: 'frequency', name: '攻撃間隔短縮', category: '能力', dto }];
     const zero = statValues(form, 1, true, { frequency: 0 }, entries);
     const max = statValues(form, 1, true, { frequency: 10 }, entries);
     expect(zero[7]).toBe('279F (9.30秒)');
-    expect(max[7]).toBe('219F (7.30秒)');
+    expect(max[7]).toBe('160F (5.33秒)');
     expect(max[8]).toBe('80F (2.67秒)');
     expect(max[2]).toBe(
-      Math.floor((Number(max[1].replaceAll(',', '')) * 30) / 219).toLocaleString('ja-JP'),
+      Math.floor((Number(max[1].replaceAll(',', '')) * 30) / 160).toLocaleString('ja-JP'),
     );
     expect(form.attack_frequency_frames).toBe(279);
-    expect(statValues(form, 1, true, { frequency: 1 }, entries)[7]).toBe('273F (9.10秒)');
+    expect(statValues(form, 1, true, { frequency: 1 }, entries)[7]).toBe('267F (8.90秒)');
     expect(statValues(form, 1, true, { frequency: 99 }, entries)[7]).toBe(max[7]);
     expect(
       statValues({ ...form, attack_startup_frames: null }, 1, true, { frequency: 10 }, entries)[2],
@@ -378,7 +378,7 @@ describe('形態に応じた本能・超本能の適用と設定保持', () => {
       dto: {
         ...fixture.talents!.abilities![0],
         max_level: 10,
-        parameter_values: { attack_frequency_reduction_frames: { base: 0, step: 6 } },
+        parameter_values: { attack_interval_reduction_percent: { base: 0, step: 6 } },
       },
     },
   ];
@@ -395,9 +395,9 @@ describe('形態に応じた本能・超本能の適用と設定保持', () => {
     for (const form_number of [3, 1, 2, 3, 4]) {
       const values = statValues({ ...form, form_number }, 1, true, levels, entries);
       expect(values.slice(0, 3)).toEqual(
-        form_number >= 3 ? ['1,200', '600', '82'] : ['1,000', '500', '53'],
+        form_number >= 3 ? ['1,200', '600', '112'] : ['1,000', '500', '53'],
       );
-      expect(values[7]).toBe(form_number >= 3 ? '219F (7.30秒)' : '279F (9.30秒)');
+      expect(values[7]).toBe(form_number >= 3 ? '160F (5.33秒)' : '279F (9.30秒)');
       expect(values[8]).toBe('80F (2.67秒)');
       expect(values[10]).toBe(form_number >= 3 ? '150円' : '300円');
     }

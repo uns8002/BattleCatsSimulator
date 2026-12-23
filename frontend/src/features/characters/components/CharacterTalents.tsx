@@ -93,8 +93,8 @@ function TalentCard({
             ? `移動速度 +${parsed.movementSpeedIncrease}`
             : '',
           hasValidParameter('cost_down') ? `生産コスト −${parsed.productionCostReduction}円` : '',
-          hasValidParameter('attack_frequency_reduction_frames')
-            ? `攻撃頻度 −${framesLabel(parsed.attackFrequencyReductionFrames)}`
+          hasValidParameter('attack_interval_reduction_percent')
+            ? `攻撃間隔 −${parsed.attackIntervalReductionPercent}%`
             : '',
           hasValidParameter('defense_buff_percent')
             ? `体力 ${parsed.percentages.hp >= 0 ? '+' : ''}${parsed.percentages.hp}%`
