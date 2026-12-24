@@ -108,12 +108,13 @@ export function statValues(...args: Parameters<typeof statNumbers>): string[] {
   return [
     base.supported ? numberLabel(stats.hp) : '未対応',
     base.supported ? numberLabel(stats.attackPower) : '未対応',
-    dps === null ? '未対応' : numberLabel(dps),
+    // 現行DBでは1回攻撃など攻撃周期を持たない形態の攻撃頻度はnull。
+    form.attack_frequency_frames === null ? '-' : dps === null ? '未対応' : numberLabel(dps),
     numberLabel(form.attack_range),
     '未提供',
     numberLabel(movementSpeed),
     numberLabel(form.knockbacks),
-    timeLabel(frequency),
+    form.attack_frequency_frames === null ? '-' : timeLabel(frequency),
     timeLabel(form.attack_startup_frames),
     timeLabel(respawn),
     productionCost === null ? '未提供' : `${numberLabel(productionCost)}円`,

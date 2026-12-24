@@ -52,7 +52,11 @@ export function CharacterStats({
     selected,
     orbs,
   );
-  const extraValues = { 0: conditional.hp, 1: conditional.attack, 2: conditional.dps };
+  const extraValues = {
+    0: conditional.hp,
+    1: conditional.attack,
+    2: values[2] === '-' ? [] : conditional.dps,
+  };
   return (
     <section className="card character-stats">
       <h2>ステータス</h2>
