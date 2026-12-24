@@ -7,7 +7,7 @@ import type { CharacterFormDto } from '../../src/features/characters/api/charact
 import { isCharacterDto } from '../../src/features/characters/api/validateCharacter';
 import fixture from '../../src/features/characters/fixtures/kasajizou_character_detail_display_v3.json';
 
-it('選択形態のコンボ名・効果・サイズと空状態を表示する', () => {
+it('選択形態のコンボ名・効果・サイズを表示し、空の場合は非表示にする', () => {
   const form = {
     ...fixture.forms[0],
     combos: [
@@ -46,8 +46,7 @@ it('選択形態のコンボ名・効果・サイズと空状態を表示する'
       <CharacterCombos form={{ ...form, combos: [] }} />
     </MemoryRouter>,
   );
-  expect(empty).not.toContain('アイドル志望');
-  expect(empty).toContain('この形態のにゃんコンボは登録されていません。');
+  expect(empty).toBe('');
   expect(isCharacterDto({ ...fixture, forms: [form] })).toBe(true);
   expect(
     isCharacterDto({
