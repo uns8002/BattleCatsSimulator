@@ -1,0 +1,32 @@
+.card.legal {
+  max-width: 800px;
+  margin-inline: auto;
+  padding: clamp(16px, 4vw, 36px);
+  font-size: 14px;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+.legal h1 {
+  font-size: 1.5em;
+}
+.legal h2 {
+  margin-top: 1.6em;
+  border-top: 1px solid var(--border);
+  padding-top: 1.25em;
+  font-size: 1.15em;
+  line-height: 1.6;
+}
+.legal h3 {
+  font-size: 1.05em;
+  margin: 1.4em 0 0.5em;
+}
+.legal :is(ul, ol) {
+  padding-left: 1.7em;
+}
+.legal li + li {
+  margin-top: 0.3em;
+}
+.legal a {
+  color: #205cc4;
+  text-decoration: underline;
+}

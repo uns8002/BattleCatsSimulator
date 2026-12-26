@@ -15,6 +15,8 @@ import { SiteLayout } from '../shared/layout/SiteLayout';
 import { CharacterDetailPage } from '../features/characters/pages/CharacterDetailPage';
 import { CharacterListPage } from '../features/characters/pages/CharacterListPage';
 import { SettingsPage } from '../features/settings/pages/SettingsPage';
+import { TermsPage } from '../features/TermsPage';
+import { PrivacyPolicyPage } from '../features/PrivacyPolicyPage';
 import type { CharacterSettings } from '../features/characters/model/state';
 import { TreasureSettingsProvider } from '../features/settings/state/TreasureSettingsProvider';
 function Pending({ title }: { title: string }) {
@@ -96,6 +98,8 @@ export function App() {
                       </section>
                     }
                   />
+                  <Route path="/terms" element={<TermsPage />} />
+                  <Route path="/privacy" element={<PrivacyPolicyPage />} />
                   <Route path="/settings/treasures" element={<SettingsPage kind="treasures" />} />
                   <Route path="/settings/combos" element={<SettingsPage kind="combos" />} />
                   <Route
@@ -117,10 +121,8 @@ export function App() {
                   {[
                     ['owned', '所持キャラ管理'],
                     ['formations', '編成シミュレーター'],
-                    ['privacy', 'プライバシーポリシー'],
                     ['contact', 'お問い合わせ'],
                     ['guide', '使い方ガイド'],
-                    ['terms', '利用規約'],
                   ].map(([path, title]) => (
                     <Route key={path} path={'/' + path} element={<Pending title={title} />} />
                   ))}

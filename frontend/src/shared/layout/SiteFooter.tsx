@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { SHOW_CONTACT_LINK } from '../contact';
 export function SiteFooter() {
   return (
     <footer className="site-footer">
@@ -11,7 +12,7 @@ export function SiteFooter() {
         <nav aria-label="フッターメニュー">
           {[
             ['プライバシーポリシー', 'privacy'],
-            ['お問い合わせ', 'contact'],
+            ...(SHOW_CONTACT_LINK ? [['お問い合わせ', 'contact']] : []),
             ['使い方ガイド', 'guide'],
             ['利用規約', 'terms'],
           ].map(([label, path]) => (
