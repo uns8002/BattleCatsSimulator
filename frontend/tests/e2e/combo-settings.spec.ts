@@ -33,8 +33,16 @@ for (const width of [390, 1280]) {
     const attack = page.getByTestId('stat-1').locator('strong');
     const original = Number((await attack.innerText()).replaceAll(',', ''));
     await page.getByRole('button', { name: '⚙ にゃんコンボ設定', exact: true }).click();
+    const toggle = page.getByRole('button', { name: 'キャラクターの攻撃力の詳細を開く' });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('checkbox', { name: 'コンボ1', exact: true })).toBeHidden();
+    await toggle.click();
     await page.getByRole('checkbox', { name: 'コンボ1', exact: true }).check();
     await page.getByRole('checkbox', { name: 'コンボ2', exact: true }).check();
+    await page.getByRole('button', { name: 'キャラクターの攻撃力の詳細を閉じる' }).click();
+    await expect(page.getByRole('checkbox', { name: 'コンボ1', exact: true })).toBeHidden();
+    await page.getByRole('button', { name: 'キャラクターの攻撃力の詳細を開く' }).click();
+    await expect(page.getByRole('checkbox', { name: 'コンボ1', exact: true })).toBeChecked();
     await expect(page.getByText('選択中 5 / 5体')).toBeVisible();
     await expect(page.getByRole('checkbox', { name: 'コンボ3', exact: true })).toBeDisabled();
     await page.screenshot({ path: `/tmp/combo-settings-${width}.png` });
@@ -93,6 +101,12 @@ for (const characterId of [138, 832]) {
     );
     await page.goto(`/characters/${characterId}`);
     await page.getByRole('button', { name: '⚙ にゃんコンボ設定', exact: true }).click();
+    for (const effect of [
+      'キャラクターの移動速度',
+      '研究力',
+      '生産コスト割引（にゃんこレンジャーのみ）',
+    ])
+      await page.getByRole('button', { name: `${effect}の詳細を開く`, exact: true }).click();
     for (const name of ['速度', '研究', '割引'])
       await page.getByRole('checkbox', { name, exact: true }).check();
     await page.getByRole('button', { name: 'にゃんコンボ設定を閉じる', exact: true }).click();
