@@ -68,21 +68,33 @@ export function EnemyListPage() {
                   state={{ listSearch: params.toString() }}
                   aria-label={`${enemy.enemy_name}の詳細`}
                 >
-                  <span className="character-list-image enemy-list-image">
-                    <AssetImage
-                      imageKey={enemy.image_url}
-                      name={enemy.enemy_name}
-                      fallbackText="画像未提供"
-                      loading="lazy"
-                    />
-                  </span>
-                  <span className="enemy-list-name">
-                    <span className="enemy-number">
-                      No.{String(enemy.enemy_id).padStart(3, '0')}
+                  <div className="character-list-card-heading">
+                    <strong>No.{String(enemy.enemy_id).padStart(3, '0')}</strong>
+                    {/* TODO: Replace "無属性" with dynamic attribute from API when attributes are registered */}
+                    <span className="character-rarity">無属性</span>
+                  </div>
+                  <div className="character-list-forms">
+                    {/* TODO: Grid positioning may be refactored when enemy layout differs from character layout */}
+                    <span
+                      className="character-list-image"
+                      style={{ gridColumn: 1, gridRow: 1 }}
+                    >
+                      <AssetImage
+                        imageKey={enemy.image_url}
+                        name={enemy.enemy_name}
+                        fallbackText="画像未提供"
+                        loading="lazy"
+                      />
                     </span>
-                    <strong>{enemy.enemy_name}</strong>
-                    {enemy.enemy_short_name && <small>{enemy.enemy_short_name}</small>}
-                  </span>
+                    <span
+                      className="character-list-short-name"
+                      style={{ gridColumn: 1, gridRow: 2 }}
+                    >
+                      {/* TODO: Text and styling will change when enemy attributes are implemented */}
+                      <strong>{enemy.enemy_name}</strong>
+                      {enemy.enemy_short_name && <small>{enemy.enemy_short_name}</small>}
+                    </span>
+                  </div>
                   <span className="character-list-arrow" aria-hidden="true">
                     ›
                   </span>

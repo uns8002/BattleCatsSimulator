@@ -1,43 +1,90 @@
+/* Enemy list card - override default character-list-card styling
+ * TODO: Review and potentially refactor this styling section when enemy list layout changes.
+ * Currently reuses character list styling. Update or remove overrides as needed.
+ */
 .enemy-list-card {
+  display: block;
+  position: relative;
+  padding: 6px 20px 6px 8px;
+}
+.enemy-list-card .character-list-card-heading {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 28px 8px 10px;
+  gap: 8px;
+  margin-bottom: 4px;
 }
-.enemy-list-image {
-  width: 64px;
-  flex: 0 0 64px;
-  border-radius: 6px;
+.enemy-list-card .character-list-card-heading strong {
+  font-size: 13px;
 }
-.enemy-list-image .image-placeholder {
-  min-height: 64px;
+.enemy-list-card .character-list-forms {
   display: grid;
-  place-items: center;
+  grid-template-columns: repeat(4, 80px);
+  gap: 3px 5px;
+  margin-bottom: 4px;
 }
-.enemy-list-name {
+.enemy-list-card .character-list-image {
+  display: block;
+  align-self: start;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--pale);
+  border: 1px solid var(--border);
+}
+.enemy-list-card .character-list-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+.enemy-list-card .character-list-image .image-placeholder {
+  font-size: 10px;
+  text-align: center;
+}
+.enemy-list-card .character-list-short-name {
+  text-align: center;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
   overflow-wrap: anywhere;
+  color: #253047;
+  font-size: 10px;
+  line-height: 1.4;
+  font-weight: 400;
 }
-.enemy-number {
+.enemy-list-card .character-list-short-name strong {
   font-size: 12px;
+  line-height: 1.3;
+  color: #253047;
+  font-weight: 700;
+}
+.enemy-list-card .character-list-short-name small {
+  font-size: 10px;
   color: var(--muted);
+  font-weight: 400;
 }
-.enemy-list-name small {
-  color: var(--primary);
+@media (max-width: 600px) {
+  .enemy-list-card .character-list-forms {
+    grid-template-columns: repeat(4, 56px);
+  }
 }
-.enemy-count {
-  font-size: 12px;
-  margin: 10px 0;
-}
+/* Enemy detail page */
 .enemy-detail .breadcrumbs {
   flex-wrap: wrap;
   overflow-wrap: anywhere;
 }
 .enemy-detail .identity-text h1 {
   overflow-wrap: anywhere;
+}
+.enemy-detail .portrait {
+  border: 1px solid var(--border);
+  padding: 12px;
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 100px;
+  min-height: 100px;
 }
 .enemy-detail .portrait img {
   max-width: 100%;
@@ -47,4 +94,8 @@
 .enemy-stat-note {
   font-size: 12px;
   margin: 6px 0 12px;
+}
+.enemy-count {
+  font-size: 12px;
+  margin: 10px 0;
 }
