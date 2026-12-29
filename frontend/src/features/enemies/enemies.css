@@ -1,0 +1,50 @@
+.enemy-list-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 28px 8px 10px;
+}
+.enemy-list-image {
+  width: 64px;
+  flex: 0 0 64px;
+  border-radius: 6px;
+}
+.enemy-list-image .image-placeholder {
+  min-height: 64px;
+  display: grid;
+  place-items: center;
+}
+.enemy-list-name {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.enemy-number {
+  font-size: 12px;
+  color: var(--muted);
+}
+.enemy-list-name small {
+  color: var(--primary);
+}
+.enemy-count {
+  font-size: 12px;
+  margin: 10px 0;
+}
+.enemy-detail .breadcrumbs {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.enemy-detail .identity-text h1 {
+  overflow-wrap: anywhere;
+}
+.enemy-detail .portrait img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.enemy-stat-note {
+  font-size: 12px;
+  margin: 6px 0 12px;
+}

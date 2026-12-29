@@ -6,6 +6,8 @@ const CharacterEditPage = lazy(() =>
   })),
 );
 import { AdminSessionProvider, RequireEditor } from '../features/admin/AdminSession';
+import { EnemyListPage } from '../features/enemies/EnemyListPage';
+import { EnemyDetailPage } from '../features/enemies/EnemyDetailPage';
 import { LoginPage } from '../features/admin/LoginPage';
 import { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Link, useLocation, useParams } from 'react-router-dom';
@@ -86,6 +88,8 @@ export function App() {
                   />
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/characters" element={<CharacterListPage />} />
+                  <Route path="/enemies" element={<EnemyListPage />} />
+                  <Route path="/enemies/:enemyId" element={<EnemyDetailPage />} />
                   <Route
                     path="/"
                     element={

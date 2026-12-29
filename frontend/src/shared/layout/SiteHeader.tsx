@@ -4,6 +4,7 @@ import logoUrl from '../../assets/logo.webp';
 const navigation = [
   ['ホーム', '/'],
   ['キャラクター一覧', '/characters'],
+  ['敵キャラ一覧', '/enemies'],
   ['所持キャラ管理', '/owned'],
   ['編成シミュレーター', '/formations'],
   ['設定', '/settings'],
