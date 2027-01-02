@@ -1,3 +1,4 @@
+import { InlineAd } from '../../shared/ads/InlineAd';
 import { useCallback, useRef } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { AssetImage } from '../../shared/ui/AssetImage';
@@ -75,6 +76,7 @@ function EnemyDetail({ enemyId }: { enemyId: number }) {
           </>
         )}
       </nav>
+      <InlineAd ready={!loading && !error && !!enemy} error={!!error} />
       {loading ? (
         <p role="status">敵キャラ情報を読み込み中です。</p>
       ) : error || !enemy ? (

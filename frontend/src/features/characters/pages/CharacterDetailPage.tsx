@@ -1,3 +1,4 @@
+import { InlineAd } from '../../../shared/ads/InlineAd';
 import { useAdminSession } from '../../admin/AdminSession';
 import { Link } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
@@ -40,6 +41,7 @@ export function CharacterDetailPage({
   return (
     <div className="character-detail">
       <CharacterBreadcrumbs name={character.character_name} />
+      <InlineAd />
       {can_edit && (
         <Link className="button" to={`/characters/${character.character_id}/edit`}>
           登録内容を編集

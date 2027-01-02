@@ -1,8 +1,13 @@
 .character-list-page {
+  --list-row-gap: 5px;
   padding-top: 10px;
 }
+.character-list-page > .inline-ad-section {
+  margin-top: 6px;
+  margin-bottom: var(--list-row-gap);
+}
 .character-list-page h1 {
-  margin-bottom: 9px;
+  margin-bottom: 6px;
 }
 .character-search {
   display: flex;
@@ -48,7 +53,7 @@
   padding: 0;
   margin: 0;
   display: grid;
-  gap: 5px;
+  gap: var(--list-row-gap);
 }
 .character-list-card {
   display: block;

@@ -1,3 +1,4 @@
+import { InlineAd } from '../../../shared/ads/InlineAd';
 import { useMemo } from 'react';
 import { CharacterListCard } from '../components/CharacterListCard';
 import { useCharacterListState } from '../state/CharacterListProvider';
@@ -33,6 +34,7 @@ export function CharacterListPage() {
   return (
     <section className="character-list-page" aria-labelledby="character-list-title">
       <h1 id="character-list-title">キャラクター一覧</h1>
+      <InlineAd ready={!loading && !error} error={!!error} />
       <div className="character-search">
         <svg
           width="22"

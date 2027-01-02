@@ -1,3 +1,4 @@
+import { InlineAd } from '../../shared/ads/InlineAd';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AssetImage } from '../../shared/ui/AssetImage';
 import { getEnemies } from './api';
@@ -20,6 +21,7 @@ export function EnemyListPage() {
   return (
     <section className="character-list-page enemy-list-page" aria-labelledby="enemy-list-title">
       <h1 id="enemy-list-title">敵キャラ一覧</h1>
+      <InlineAd ready={!loading && !error} error={!!error} />
       <div className="character-search">
         <svg
           width="22"
@@ -75,10 +77,7 @@ export function EnemyListPage() {
                   </div>
                   <div className="character-list-forms">
                     {/* TODO: Grid positioning may be refactored when enemy layout differs from character layout */}
-                    <span
-                      className="character-list-image"
-                      style={{ gridColumn: 1, gridRow: 1 }}
-                    >
+                    <span className="character-list-image" style={{ gridColumn: 1, gridRow: 1 }}>
                       <AssetImage
                         imageKey={enemy.image_url}
                         name={enemy.enemy_name}
@@ -88,11 +87,13 @@ export function EnemyListPage() {
                     </span>
                     <span
                       className="character-list-short-name"
-                      style={{ gridColumn: 1, gridRow: 2 }}
+                      style={{ gridColumn: '1 / -1', gridRow: 2 }}
                     >
                       {/* TODO: Text and styling will change when enemy attributes are implemented */}
-                      <strong>{enemy.enemy_name}</strong>
-                      {enemy.enemy_short_name && <small>{enemy.enemy_short_name}</small>}
+                      <strong title={enemy.enemy_name}>{enemy.enemy_name}</strong>
+                      {enemy.enemy_short_name && (
+                        <small title={enemy.enemy_short_name}>{enemy.enemy_short_name}</small>
+                      )}
                     </span>
                   </div>
                   <span className="character-list-arrow" aria-hidden="true">

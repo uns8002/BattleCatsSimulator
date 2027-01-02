@@ -6,9 +6,11 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
+    "build:ads": "VITE_ADS_ENABLED=true VITE_ADS_PROVIDER=ninja_admax VITE_ADS_PREVIEW=false VITE_ADS_LIVE_HOSTS=battlecats-sim.com,www.battlecats-sim.com npm run build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "vitest run tests/unit",
     "test:e2e": "playwright test",
+    "test:ads": "npm run build:ads && playwright test --config playwright.ads.config.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
